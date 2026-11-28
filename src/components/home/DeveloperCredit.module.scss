@@ -1,0 +1,139 @@
+@use '../../styles/public/tokens' as *;
+
+.credit {
+  position: fixed;
+  left: clamp(0.85rem, 1.45vw, 1.4rem);
+  bottom: clamp(1.5rem, 3.5vh, 2.5rem);
+  z-index: 40;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  padding: 0.25rem;
+  user-select: none;
+  transition: transform 0.4s $ease-expo;
+
+  /* Oculto en tablet/móvil para no pisar el margen del contenido */
+  @media (max-width: 1024px) {
+    display: none;
+  }
+
+  /* ---- Sobre fondos oscuros ---- */
+  &.onDark {
+    color: rgba(255, 255, 255, 0.36);
+
+    .brand {
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .line {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: rgba(255, 255, 255, 0.8);
+
+      .brand {
+        color: $cyan;
+      }
+
+      .arrow {
+        color: $cyan;
+      }
+    }
+  }
+
+  /* ---- Sobre fondos claros ---- */
+  &.onLight {
+    color: rgba($navy, 0.4);
+
+    .brand {
+      color: rgba($navy, 0.64);
+    }
+
+    .line {
+      background: rgba($navy, 0.22);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: $navy;
+
+      .brand {
+        color: $fuchsia;
+      }
+
+      .arrow {
+        color: $fuchsia;
+      }
+    }
+  }
+
+  /* ---- Interacción hover ---- */
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    transform: translateY(-3px);
+
+    .line {
+      height: 46px;
+    }
+
+    .lineFill {
+      transform: scaleY(1);
+    }
+
+    .arrow {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+  }
+}
+
+.arrow {
+  display: inline-flex;
+  opacity: 0;
+  transform: translate(-3px, 4px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s $ease-expo,
+    color 0.3s ease;
+}
+
+.label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.brand {
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.line {
+  position: relative;
+  width: 1px;
+  height: 32px;
+  overflow: hidden;
+  transition:
+    height 0.45s $ease-expo,
+    background-color 0.3s ease;
+}
+
+.lineFill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, $cyan 0%, $fuchsia 100%);
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 0.45s $ease-expo;
+}

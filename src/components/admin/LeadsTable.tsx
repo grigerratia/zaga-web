@@ -1,0 +1,207 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ChevronDown, Loader2, Search } from 'lucide-react';
+import { updateLeadStatusAction } from '@/app/(admin)/admin/actions';
+import styles from './AdminUI.module.scss';
+
+export interface Lead {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  service_interest: string | null;
+  message: string;
+  status: 'new' | 'contacted' | 'closed';
+  created_at: string;
+}
+
+const LEAD_STATUS_LABEL: Record<Lead['status'], string> = {
+  new: 'Nuevo',
+  contacted: 'Contactado',
+  closed: 'Cerrado',
+};
+
+const LEAD_STATUS_CLASS: Record<Lead['status'], string> = {
+  new: styles.badgeNew,
+  contacted: styles.badgeContacted,
+  closed: styles.badgeClosed,
+};
+
+function formatLeadDate(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('es-VE', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function LeadsTable({ leads }: { leads: Lead[] }) {
+  const router = useRouter();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const filtered = leads.filter((lead) => {
+    const matchStatus = statusFilter === 'all' || lead.status === statusFilter;
+    const q = search.trim().toLowerCase();
+    if (!q) return matchStatus;
+    const matchText =
+      lead.full_name.toLowerCase().includes(q) ||
+      lead.email.toLowerCase().includes(q) ||
+      (lead.phone ?? '').toLowerCase().includes(q) ||
+      (lead.service_interest ?? '').toLowerCase().includes(q) ||
+      lead.message.toLowerCase().includes(q);
+    return matchStatus && matchText;
+  });
+
+  async function handleStatusChange(id: string, nextStatus: Lead['status']) {
+    setUpdatingId(id);
+    await updateLeadStatusAction(id, nextStatus);
+    setUpdatingId(null);
+    router.refresh();
+  }
+
+  return (
+    <section className={styles.panelCard} aria-label="Listado de mensajes">
+      <span className={styles.cornerTL} aria-hidden="true" />
+      <span className={styles.cornerBR} aria-hidden="true" />
+
+      <div className={styles.toolbar}>
+        <div className={styles.underlineControl}>
+          <Search size={15} strokeWidth={2} className={styles.controlIcon} />
+          <input
+            type="text"
+            placeholder="Buscar por nombre, correo, servicio o mensaje..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={styles.cleanInput}
+          />
+        </div>
+
+        <div className={styles.underlineControl}>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={styles.cleanSelect}
+            aria-label="Filtrar por estado"
+          >
+            <option value="all">Todos los estados</option>
+            <option value="new">Nuevos</option>
+            <option value="contacted">Contactados</option>
+            <option value="closed">Cerrados</option>
+          </select>
+          <ChevronDown
+            size={15}
+            strokeWidth={2}
+            className={styles.selectChevron}
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className={styles.toolbarCount}>
+          <strong>{filtered.length}</strong> de {leads.length}
+        </div>
+      </div>
+
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Contacto</th>
+              <th>Servicio</th>
+              <th>Mensaje</th>
+              <th>Estado</th>
+              <th>Actualizar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={5} className={styles.emptyRow}>
+                  {leads.length === 0
+                    ? 'Aún no hay mensajes registrados.'
+                    : 'No hay mensajes que coincidan con el filtro.'}
+                </td>
+              </tr>
+            ) : (
+              filtered.map((lead) => {
+                const isUpdating = updatingId === lead.id;
+                return (
+                  <tr key={lead.id}>
+                    <td>
+                      <strong className={styles.cellPrimary}>
+                        {lead.full_name}
+                      </strong>
+                      <span className={styles.cellSub}>
+                        {lead.email}
+                        {lead.phone ? ` · ${lead.phone}` : ''}
+                      </span>
+                      <span className={styles.cellDate}>
+                        {formatLeadDate(lead.created_at)}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={styles.cellTag}>
+                        {lead.service_interest ?? 'General'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className={styles.cellMessage}>{lead.message}</div>
+                    </td>
+                    <td>
+                      <span
+                        className={`${styles.badge} ${
+                          LEAD_STATUS_CLASS[lead.status]
+                        }`}
+                      >
+                        {LEAD_STATUS_LABEL[lead.status]}
+                      </span>
+                    </td>
+                    <td>
+                      <div className={styles.inlineSelectWrap}>
+                        <select
+                          disabled={isUpdating}
+                          value={lead.status}
+                          onChange={(e) =>
+                            handleStatusChange(
+                              lead.id,
+                              e.target.value as Lead['status']
+                            )
+                          }
+                          className={styles.inlineSelect}
+                          aria-label={`Estado de ${lead.full_name}`}
+                        >
+                          <option value="new">Nuevo</option>
+                          <option value="contacted">Contactado</option>
+                          <option value="closed">Cerrado</option>
+                        </select>
+                        {isUpdating ? (
+                          <Loader2
+                            size={13}
+                            strokeWidth={2.2}
+                            className={`${styles.inlineSelectIcon} ${styles.spinIcon}`}
+                          />
+                        ) : (
+                          <ChevronDown
+                            size={13}
+                            strokeWidth={2.2}
+                            className={styles.inlineSelectIcon}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

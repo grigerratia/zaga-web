@@ -1,0 +1,507 @@
+@use '../../styles/public/tokens' as *;
+
+/* ==================== CONTENEDOR SCROLL-DRIVEN ÁGIL ==================== */
+.heroTrack {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 300vh;
+
+  @media (max-width: 900px) {
+    height: 285vh;
+  }
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #060714;
+  color: #ffffff;
+  isolation: isolate;
+  contain: layout paint;
+}
+
+/* ==================== ATMÓSFERA + FOCO GPU (SIN REPINTADO) ==================== */
+.darkAtmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 48% 42% at 82% 18%, rgba($cyan, 0.12), transparent 64%),
+    radial-gradient(ellipse 44% 38% at 14% 88%, rgba($fuchsia, 0.13), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+  background-position: center top;
+}
+
+// Capa fija desplazada únicamente con transform (0 repintados en CPU)
+.cursorOrb {
+  position: absolute;
+  top: -320px;
+  left: -320px;
+  width: 640px;
+  height: 640px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(0, 200, 240, 0.16) 0%,
+    rgba(240, 50, 90, 0.07) 42%,
+    transparent 70%
+  );
+  will-change: transform;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}
+
+.ambientArc {
+  position: absolute;
+  right: -12vw;
+  bottom: -24vh;
+  width: clamp(460px, 62vw, 940px);
+  height: auto;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+/* ==================== CAPA DEL PORTAL (EDITORIAL DERECHA -> FULLSCREEN) ==================== */
+.portalLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: #0a0c22;
+  pointer-events: none;
+  will-change: clip-path;
+}
+
+.portalMedia {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  will-change: transform;
+}
+
+.portalImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  will-change: opacity, transform;
+}
+
+// Oscurecimiento ligero sin CSS filter sobre la imagen
+.portalTint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(6, 7, 20, 0.18);
+  pointer-events: none;
+}
+
+.portalScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to top,
+    rgba(6, 7, 20, 0.84) 0%,
+    rgba(6, 7, 20, 0.16) 44%,
+    rgba(6, 7, 20, 0.34) 100%
+  );
+  will-change: opacity;
+}
+
+/* ==================== ESCENARIO EDITORIAL DE PRIMER IMPACTO ==================== */
+.heroContent {
+  @include container;
+  position: relative;
+  z-index: 6;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: clamp(5.2rem, 8.5vh, 6.25rem);
+  padding-bottom: clamp(1.5rem, 3.5vh, 2.5rem);
+}
+
+.heroPosterGrid {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  min-height: clamp(460px, 72vh, 690px);
+
+  @media (max-width: 900px) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 1.5rem;
+    min-height: auto;
+    height: 100%;
+  }
+}
+
+.copyLayer {
+  grid-column: 1 / 9;
+  grid-row: 1;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  will-change: transform, opacity;
+
+  @media (max-width: 900px) {
+    width: 100%;
+  }
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.74);
+  margin-bottom: clamp(1rem, 2.2vh, 1.65rem);
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $fuchsia;
+  }
+}
+
+.heroTitle {
+  font-family: $font-display;
+  font-size: clamp(3.6rem, 8.8vw, 8.4rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: #ffffff;
+  margin: 0;
+  text-shadow: 0 18px 48px rgba(6, 7, 20, 0.55);
+
+  @media (max-width: 540px) {
+    font-size: clamp(2.85rem, 13.5vw, 3.9rem);
+  }
+}
+
+.rotatingLine {
+  display: block;
+  min-height: 1.02em;
+}
+
+.heroDot {
+  color: $fuchsia;
+}
+
+.curveRow {
+  margin-top: clamp(0.65rem, 1.3vw, 1.15rem);
+  margin-bottom: clamp(1.65rem, 3.6vh, 2.65rem);
+  line-height: 0;
+}
+
+.curveSvg {
+  width: clamp(150px, 19vw, 245px);
+  height: auto;
+  display: block;
+}
+
+.lead {
+  margin: 0 0 clamp(1.5rem, 3vh, 2.25rem);
+  font-size: clamp(0.96rem, 1.18vw, 1.08rem);
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.74);
+  max-width: 39ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.4rem 2.35rem;
+}
+
+.portalStageSlot {
+  grid-column: 6 / 13;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  height: clamp(410px, 68vh, 660px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.15rem 1.35rem;
+  pointer-events: none;
+  will-change: opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 7, 20, 0.88) 0%,
+    rgba(6, 7, 20, 0.42) 34%,
+    rgba(6, 7, 20, 0.08) 65%,
+    transparent 100%
+  );
+
+  @media (max-width: 900px) {
+    width: 100%;
+    height: clamp(200px, 31vh, 280px);
+    padding: 0.85rem 1rem;
+    background: linear-gradient(
+      to top,
+      rgba(6, 7, 20, 0.65) 0%,
+      transparent 55%
+    );
+  }
+}
+
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid $cyan;
+  border-left: 1.5px solid $cyan;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid $fuchsia;
+  border-right: 1.5px solid $fuchsia;
+}
+
+.slotHeader {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+// Sin backdrop-filter para evitar caídas de FPS sobre el portal al animarse
+.slotBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(6, 7, 20, 0.78);
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: $cyan;
+  }
+}
+
+.slotFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.slotMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-left: auto;
+  text-align: right;
+  padding-right: 0.15rem;
+
+  @media (max-width: 900px) {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  span {
+    font-family: $font-display;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: $cyan;
+  }
+
+  strong {
+    font-family: $font-display;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.9);
+  }
+}
+
+.scrollHint {
+  position: absolute;
+  left: clamp(1.25rem, 4.5vw, 3rem);
+  bottom: clamp(1.35rem, 3vh, 2.25rem);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.56);
+  pointer-events: none;
+  will-change: opacity;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}
+
+.scrollLine {
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, $fuchsia, $cyan);
+}
+
+/* ==================== HUD DEL PORTAL EXPANDIDO (MODO CINE) ==================== */
+.portalHud {
+  @include container;
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 6rem;
+  padding-bottom: clamp(1.75rem, 4vh, 3rem);
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.portalTopMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: $font-display;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.portalLiveDot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $cyan;
+  }
+}
+
+.portalBottomMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.75rem;
+  flex-wrap: wrap;
+  padding-right: 4rem;
+
+  @media (max-width: 720px) {
+    padding-right: 0;
+    padding-bottom: 3.5rem;
+  }
+}
+
+.portalStatement {
+  margin: 0 0 1.25rem;
+  font-family: $font-display;
+  font-size: clamp(1.45rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  max-width: 22ch;
+}
+
+.portalChapters {
+  display: flex;
+  gap: 1.65rem;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.chapterBtn {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0 0 0.55rem;
+  color: rgba(255, 255, 255, 0.54);
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.3s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  &.active {
+    color: #ffffff;
+
+    &::after {
+      background: linear-gradient(90deg, $fuchsia, $cyan);
+    }
+  }
+}
+

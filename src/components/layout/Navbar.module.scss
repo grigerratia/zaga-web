@@ -1,0 +1,444 @@
+@use '../../styles/public/tokens' as *;
+
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 85;
+  pointer-events: none;
+  color: $navy;
+  transition: color 0.35s ease;
+
+  &.lightInk {
+    color: #ffffff;
+
+    .aulaLink {
+      color: rgba(255, 255, 255, 0.76);
+
+      &:hover {
+        color: #ffffff;
+      }
+    }
+
+    .courseShortcut {
+      color: #ffffff;
+
+      &:hover {
+        color: $cyan;
+      }
+    }
+
+    .menuTrigger {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(7, 8, 24, 0.32);
+
+      &:hover {
+        border-color: $cyan;
+      }
+    }
+
+    .menuLines span {
+      background: #ffffff;
+    }
+  }
+}
+
+.bar {
+  @include container;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.brand {
+  pointer-events: auto;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.right {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 1.65rem;
+
+  @media (max-width: 640px) {
+    gap: 0.9rem;
+  }
+}
+
+.aulaLink {
+  color: $ink-muted;
+  text-decoration: none;
+  font-family: $font-display;
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: $navy;
+  }
+
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+.courseShortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: $navy;
+  text-decoration: none;
+  font-family: $font-display;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: $fuchsia;
+
+    .pulseDot {
+      transform: scale(1.4);
+      background: $cyan;
+    }
+  }
+
+  @media (max-width: 520px) {
+    display: none;
+  }
+}
+
+.pulseDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $fuchsia;
+  transition: transform 0.35s $ease-expo, background 0.25s ease;
+}
+
+.menuTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.52rem 1rem;
+  border-radius: 2px;
+  border: 1px solid rgba($navy, 0.18);
+  background: rgba(248, 249, 252, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: $navy;
+  font-family: $font-display;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    color 0.3s ease;
+
+  &:hover {
+    border-color: $fuchsia;
+  }
+}
+
+.menuLines {
+  position: relative;
+  width: 18px;
+  height: 10px;
+  display: inline-block;
+
+  span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background: $navy;
+    transition:
+      transform 0.42s $ease-expo,
+      top 0.35s $ease-expo,
+      background 0.3s ease;
+
+    &:first-child {
+      top: 1px;
+    }
+
+    &:last-child {
+      top: 8px;
+    }
+  }
+
+  &.open {
+    span:first-child {
+      top: 4.5px;
+      transform: rotate(45deg);
+    }
+
+    span:last-child {
+      top: 4.5px;
+      transform: rotate(-45deg);
+    }
+  }
+}
+
+/* ==================== MENÚ FULLSCREEN CON RENDIJAS ==================== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.slatsBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.slat {
+  flex: 1;
+  width: 100%;
+  background: #070818;
+  transform-origin: top center;
+  margin-bottom: -1px;
+  will-change: transform;
+}
+
+.overlayContent {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6.5rem 0 2.5rem;
+  color: #ffffff;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 85% 15%, rgba($cyan, 0.14), transparent 44%),
+      radial-gradient(circle at 12% 88%, rgba($fuchsia, 0.14), transparent 46%),
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  }
+}
+
+.overlayInner {
+  @include container;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(2rem, 6vw, 5.5rem);
+  align-items: center;
+  flex: 1;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.navItemWrap {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.55rem 0;
+}
+
+.navItemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.navMainLink {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.1rem;
+  text-decoration: none;
+  color: rgba(255, 255, 255, 0.88);
+  font-family: $font-display;
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  transition: color 0.3s ease, opacity 0.3s ease, transform 0.45s $ease-expo;
+
+  &:hover {
+    color: #ffffff;
+    transform: translateX(10px);
+  }
+
+  &.dimmed {
+    opacity: 0.3;
+  }
+}
+
+.navIndex {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.activeMarker {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: $fuchsia;
+  margin-left: 0.35rem;
+}
+
+.subToggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+
+  &:hover {
+    border-color: $cyan;
+    color: $cyan;
+  }
+}
+
+.subLinks {
+  overflow: hidden;
+  padding-left: 2.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1.5rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.4rem;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+    padding-left: 1.4rem;
+  }
+
+  a {
+    color: rgba(255, 255, 255, 0.66);
+    text-decoration: none;
+    font-family: $font-display;
+    font-size: 0.92rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.25s ease, transform 0.3s $ease-expo;
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 1.5px;
+      background: $cyan;
+    }
+
+    &:hover {
+      color: #ffffff;
+      transform: translateX(4px);
+    }
+  }
+}
+
+/* Columna derecha del menú: vista previa fotográfica + acciones */
+.previewCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+.previewFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3.2;
+  overflow: hidden;
+  background: #0d0f2b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.previewImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.04) brightness(0.86);
+}
+
+.previewMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: $font-display;
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.overlayFoot {
+  @include container;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: 2rem;
+  margin-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: center;
+}
+
+.footMeta {
+  font-family: $font-display;
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}

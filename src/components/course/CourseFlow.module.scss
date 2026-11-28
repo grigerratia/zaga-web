@@ -1,0 +1,872 @@
+@use '../../styles/public/tokens' as *;
+
+.pageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+/* ==================== 1. CABECERA OSCURA CON PROGRESO 01 -> 03 ==================== */
+.heroSection {
+  position: relative;
+  padding: clamp(8.25rem, 13.5vh, 10.5rem) 0 clamp(3.5rem, 6.5vh, 5rem);
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 48% at 86% 18%, rgba($cyan, 0.12), transparent 64%),
+    radial-gradient(ellipse 38% 40% at 10% 88%, rgba($fuchsia, 0.12), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.heroTopBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  margin-bottom: clamp(2rem, 4vh, 3rem);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+  text-decoration: none;
+  transition: color 0.25s ease;
+
+  svg {
+    transition: transform 0.3s $ease-expo;
+  }
+
+  &:hover {
+    color: #ffffff;
+
+    svg {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+/* Indicador de pasos 01 / 02 / 03 */
+.stepper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+
+  &.active {
+    color: #ffffff;
+
+    .stepNum {
+      color: $fuchsia;
+    }
+  }
+
+  &.done {
+    color: rgba(255, 255, 255, 0.68);
+
+    .stepNum {
+      color: $cyan;
+    }
+  }
+}
+
+.stepNum {
+  font-weight: 700;
+}
+
+.stepSep {
+  width: 22px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+
+  &.done {
+    background: linear-gradient(90deg, $cyan 0\%,$fuchsia 100%);
+  }
+
+  @media (max-width: 520px) {
+    width: 12px;
+  }
+}
+
+.heroKicker {
+  display: block;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: $cyan;
+  margin-bottom: 0.9rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.55rem, 5.2vw, 4.45rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.heroCurve {
+  margin-top: 0.9rem;
+  margin-bottom: 1.5rem;
+  line-height: 0;
+}
+
+.heroSummary {
+  margin: 0;
+  font-size: clamp(0.94rem, 1.15vw, 1.04rem);
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.62);
+  max-width: 54ch;
+
+  strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+/* ==================== 2. CUERPO CLARO + RETÍCULA + TELÓN AL FOOTER ==================== */
+.bodySection {
+  position: relative;
+  padding: clamp(4rem, 7.5vw, 6.5rem) 0 clamp(5.5rem, 9.5vw, 8rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 16%, rgba($cyan, 0.08), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: $navy;
+  /* Sombra inferior física para despegar sobre el Footer fijo */
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+}
+
+.splitGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+}
+
+.centeredWrap {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Tarjeta técnica principal */
+.mainCard {
+  position: relative;
+  padding: clamp(1.75rem, 4vw, 3rem);
+  border: 1px solid $hairline;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(8px);
+}
+
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid $fuchsia;
+  border-left: 1.5px solid $fuchsia;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid $cyan;
+  border-right: 1.5px solid $cyan;
+}
+
+.cardKicker {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: $fuchsia;
+}
+
+.cardTitle {
+  margin: 0 0 0.55rem;
+  font-family: $font-display;
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
+  color: $navy;
+}
+
+.cardSub {
+  margin: 0 0 2rem;
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: $ink-muted;
+}
+
+/* ==================== PANEL LATERAL DE RESUMEN ==================== */
+.summaryAside {
+  position: sticky;
+  top: 7rem;
+  padding: clamp(1.75rem, 3.2vw, 2.35rem);
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 65% 50% at 92% 10%, rgba($cyan, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 8% 92%, rgba($fuchsia, 0.14), transparent 65%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+
+  @media (max-width: 960px) {
+    position: relative;
+    top: 0;
+    order: -1;
+  }
+}
+
+.summaryKicker {
+  display: block;
+  margin-bottom: 0.7rem;
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: $cyan;
+}
+
+.summaryCourseTitle {
+  margin: 0 0 1.4rem;
+  font-family: $font-display;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.priceBlock {
+  padding: 1.25rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 1.4rem;
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.priceCurrent {
+  font-family: $font-display;
+  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+}
+
+.priceCurrency {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: $cyan;
+  margin-left: 0.25rem;
+}
+
+.priceOld {
+  font-family: $font-display;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.38);
+  text-decoration: line-through;
+}
+
+.launchBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.65rem;
+  padding: 0.25rem 0.6rem;
+  background: rgba($fuchsia, 0.18);
+  border: 1px solid rgba($fuchsia, 0.45);
+  font-family: $font-display;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff8aa3;
+}
+
+.priceCaption {
+  display: block;
+  margin-top: 0.65rem;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.summaryList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.78);
+
+    svg {
+      flex-shrink: 0;
+      margin-top: 0.12rem;
+      color: $cyan;
+    }
+  }
+}
+
+.summaryStudentRow {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  span {
+    font-family: $font-display;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.44);
+  }
+
+  strong {
+    font-family: $font-display;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #ffffff;
+  }
+}
+
+/* ==================== FORMULARIO DE REGISTRO ==================== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 1.65rem;
+  padding: 0.85rem 1rem;
+  border-left: 2px solid $fuchsia;
+  background: rgba($fuchsia, 0.06);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: $navy;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    color: $fuchsia;
+  }
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.55rem;
+}
+
+.formRowTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.55rem 2rem;
+
+  @media (max-width: 620px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.fieldLabel {
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.54);
+}
+
+.underlineField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba($navy, 0.22);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1.5px;
+    background: linear-gradient(90deg, $fuchsia 0\%,$cyan 100%);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.42s $ease-expo;
+    pointer-events: none;
+  }
+
+  &:focus-within::after {
+    transform: scaleX(1);
+  }
+}
+
+.cleanInput,
+.cleanSelect {
+  width: 100%;
+  padding: 0.68rem 0 0.78rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: $font-display;
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: $navy;
+
+  &::placeholder {
+    color: rgba($navy, 0.34);
+    font-weight: 400;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.cleanSelect {
+  appearance: none;
+  padding-right: 1.75rem;
+  cursor: pointer;
+}
+
+.selectChevron {
+  position: absolute;
+  right: 0.15rem;
+  pointer-events: none;
+  color: rgba($navy, 0.48);
+}
+
+.termsLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: $ink-muted;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+    border: 1.5px solid rgba($navy, 0.35);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+
+    &:checked {
+      border-color: $fuchsia;
+      background-color: $fuchsia;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 1px;
+        width: 5px;
+        height: 10px;
+        border: solid #ffffff;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+      }
+    }
+  }
+
+  a {
+    color: $navy;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid rgba($navy, 0.28);
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+
+    &:hover {
+      color: $fuchsia;
+      border-bottom-color: $fuchsia;
+    }
+  }
+}
+
+.primaryBtn {
+  position: relative;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1.08rem 1.85rem;
+  border: 1px solid $fuchsia;
+  border-radius: 0;
+  background: $fuchsia;
+  color: #ffffff;
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    border-color 0.3s ease,
+    opacity 0.25s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $navy;
+    transform: translateY(102%);
+    transition: transform 0.45s $ease-expo;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: $navy;
+
+    &::before {
+      transform: translateY(0);
+    }
+
+    svg {
+      transform: translateX(3px);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  svg {
+    transition: transform 0.3s $ease-expo;
+  }
+}
+
+/* Botón WhatsApp para comprobante (misma energía con acento verde oscuro -> navy) */
+.whatsappBtn {
+  position: relative;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.12rem 1.85rem;
+  border: 1px solid #15803d;
+  border-radius: 0;
+  background: #16a34a;
+  color: #ffffff;
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    border-color 0.3s ease,
+    opacity 0.25s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $navy;
+    transform: translateY(102%);
+    transition: transform 0.45s $ease-expo;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: $navy;
+
+    &::before {
+      transform: translateY(0);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.spinIcon {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==================== MÉTODOS DE PAGO CON COPIADO RÁPIDO ==================== */
+.methodsList {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid $hairline;
+  margin-bottom: 2rem;
+}
+
+.methodRow {
+  position: relative;
+  padding: 1.35rem 0;
+  border-bottom: 1px solid $hairline;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem 1.5rem;
+
+  @media (max-width: 560px) {
+    flex-direction: column;
+  }
+}
+
+.methodInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.methodName {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  font-family: $font-display;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: $navy;
+
+  span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: $fuchsia;
+  }
+}
+
+.methodDetails {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: $ink-muted;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba($navy, 0.18);
+  background: transparent;
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $navy;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease;
+
+  &:hover {
+    border-color: $fuchsia;
+    color: $fuchsia;
+  }
+
+  &.copied {
+    border-color: #0099b8;
+    background: rgba($cyan, 0.1);
+    color: #007d96;
+  }
+}
+
+.emptyMethods {
+  padding: 1.5rem;
+  border-left: 2px solid $cyan;
+  background: rgba($cyan, 0.06);
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: $ink-muted;
+  margin-bottom: 2rem;
+}
+
+.paymentHint {
+  margin: 1rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: $ink-muted;
+  text-align: center;
+}
+
+/* ==================== CONFIRMACIÓN / GRACIAS ==================== */
+.thanksTop {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.35rem;
+}
+
+.thanksBadge {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba($cyan, 0.55);
+  background: rgba($cyan, 0.1);
+  color: #008ca8;
+  flex-shrink: 0;
+}
+
+.nextStepsList {
+  list-style: none;
+  margin: 2rem 0 2.5rem;
+  padding: 0;
+  border-top: 1px solid $hairline;
+}
+
+.nextStepRow {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 0.85rem;
+  padding: 1.15rem 0;
+  border-bottom: 1px solid $hairline;
+
+  strong {
+    display: block;
+    font-family: $font-display;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: $navy;
+    margin-bottom: 0.2rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: $ink-muted;
+  }
+}
+
+.nextStepNum {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: $fuchsia;
+  padding-top: 0.15rem;
+}
+
+.thanksActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.35rem 2.5rem;
+}
+
+.bottomHem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, $fuchsia 0\%,$cyan 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}

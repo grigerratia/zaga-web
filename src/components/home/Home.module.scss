@@ -1,0 +1,543 @@
+@use '../../styles/public/tokens' as *;
+
+.container {
+  @include container;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: $ink-muted;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $fuchsia;
+  }
+}
+
+.heroDot {
+  color: $fuchsia;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.25rem;
+}
+
+.sectionTop {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1.5rem;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+
+  h2 {
+    font-family: $font-display;
+    font-size: clamp(2.1rem, 4vw, 3.4rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    color: $navy;
+    margin: 0.5rem 0 0;
+    max-width: 18ch;
+  }
+}
+
+/* ==================== 1. MANIFIESTO CINÉTICO (SUBE DIRECTO SOBRE EL HERO) ==================== */
+.manifestoSection {
+  position: relative;
+  z-index: 15;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(6rem, 11vh, 8.5rem) 0 clamp(5rem, 9vh, 7rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 46% 40% at 88% 8%, rgba($cyan, 0.13), transparent 65%),
+    radial-gradient(ellipse 38% 34% at 8% 14%, rgba($fuchsia, 0.08), transparent 65%),
+    linear-gradient(rgba($navy, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  background-position: center top;
+  box-shadow: 0 -24px 60px rgba(6, 7, 20, 0.24);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+    opacity: 0.85;
+  }
+}
+
+.manifestoText {
+  font-family: $font-display;
+  font-size: clamp(2rem, 4.5vw, 4.1rem);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  color: $navy;
+  margin: 1.65rem 0 0;
+  max-width: 24ch;
+}
+
+.manifestoWord {
+  display: inline-block;
+  margin-right: 0.22em;
+  opacity: 0.14;
+  will-change: opacity, transform;
+}
+
+.manifestoFuchsia {
+  color: $fuchsia;
+}
+
+.manifestoCyan {
+  color: #009fc2;
+}
+
+/* ==================== 2. CURSO DETRÁS DEL PORTAFOLIO ==================== */
+/* Contenedor que mantiene el bloque del Curso quieto detrás del cierre del Portafolio */
+.courseRevealWrap {
+  position: relative;
+  z-index: 10;
+  margin-top: -200vh;
+
+  // Bloque real dentro del content-box: mantiene el curso fijo mientras sale el riel horizontal
+  &::after {
+    content: '';
+    display: block;
+    height: 125vh;
+  }
+
+  @media (max-width: 900px) {
+    margin-top: 0;
+
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.courseStickyStage {
+  position: sticky;
+  top: 0;
+
+  @media (max-width: 900px) {
+    position: static;
+  }
+}
+
+.courseBand {
+  background: $navy-deep;
+  color: #ffffff;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(5.5rem, 10vw, 8.5rem) 0;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 88% 12%, rgba($cyan, 0.16), transparent 42%),
+      radial-gradient(circle at 12% 90%, rgba($fuchsia, 0.14), transparent 45%),
+      linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.courseGrid {
+  @include container;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: start;
+
+  @media (max-width: 920px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.courseKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: $cyan;
+  margin-bottom: 1.25rem;
+}
+
+.courseTitle {
+  font-family: $font-display;
+  font-size: clamp(2.4rem, 5vw, 4.3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0 0 1.25rem;
+}
+
+.courseLead {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  max-width: 48ch;
+  margin: 0 0 2.5rem;
+}
+
+.moduleIndex {
+  list-style: none;
+  margin: 0 0 2.75rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 2.25rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid $hairline-light;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.86);
+    transition: padding-left 0.35s $ease-expo, color 0.25s ease;
+
+    &:hover {
+      padding-left: 0.5rem;
+      color: #ffffff;
+    }
+
+    span {
+      font-family: $font-display;
+      font-size: 0.76rem;
+      color: $fuchsia;
+      font-weight: 700;
+    }
+  }
+}
+
+.courseSide {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.courseCoverWrap {
+  overflow: hidden;
+
+  &:hover .courseCover {
+    transform: scale(1.04);
+  }
+}
+
+.courseCover {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.8s $ease-expo;
+}
+
+.priceBlock {
+  padding-top: 1.5rem;
+  border-top: 1px solid $hairline-light;
+}
+
+.priceLabel {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.56);
+  margin-bottom: 0.6rem;
+}
+
+.priceNumbers {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+
+  strong {
+    font-family: $font-display;
+    font-size: clamp(2.8rem, 4.5vw, 3.8rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  del {
+    font-family: $font-display;
+    font-size: 1.25rem;
+    color: rgba(255, 255, 255, 0.38);
+  }
+}
+
+.countdown {
+  display: flex;
+  gap: 1.75rem;
+  padding-top: 1.35rem;
+  margin-top: 1.35rem;
+  border-top: 1px solid $hairline-light;
+}
+
+.countdownItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    font-family: $font-display;
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #ffffff;
+  }
+
+  span {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+/* ==================== 3. PARALAJE EDITORIAL + MARCAS + TESTIMONIOS ==================== */
+.proofSection {
+  position: relative;
+  z-index: 15;
+  padding: clamp(5.5rem, 10vw, 9rem) 0;
+}
+
+.editorialStrip {
+  @include container;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  align-items: start;
+  margin-bottom: clamp(5rem, 9vw, 8rem);
+
+  @media (max-width: 820px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editorialFigure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  will-change: transform;
+
+  &__frame {
+    overflow: hidden;
+    aspect-ratio: 16 / 10.5;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.9s $ease-expo;
+    }
+
+    &:hover img {
+      transform: scale(1.05);
+    }
+  }
+
+  &--offset {
+    margin-top: clamp(0rem, 5vw, 4.5rem);
+
+    .editorialFigure__frame {
+      aspect-ratio: 4 / 4.4;
+    }
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: $ink-muted;
+    padding-top: 0.5rem;
+    border-top: 1px solid $hairline;
+
+    strong {
+      color: $navy;
+      font-family: $font-display;
+      font-weight: 600;
+    }
+  }
+}
+
+.marqueeWrap {
+  overflow: hidden;
+  border-top: 1px solid $hairline;
+  border-bottom: 1px solid $hairline;
+  padding: 1.7rem 0;
+  margin-bottom: clamp(4rem, 7vw, 6rem);
+}
+
+.marqueeTrack {
+  display: flex;
+  align-items: center;
+  gap: 3.5rem;
+  width: max-content;
+  animation: scrollMarquee 26s linear infinite;
+
+  &:hover {
+    animation-play-state: paused;
+  }
+}
+
+.brandName {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5rem;
+  font-family: $font-display;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba($navy, 0.42);
+  white-space: nowrap;
+
+  &::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: $fuchsia;
+  }
+}
+
+@keyframes scrollMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.quotesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(2rem, 4vw, 3.5rem);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quoteItem {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid $hairline;
+
+  blockquote {
+    margin: 1rem 0 0;
+    font-size: 1.02rem;
+    line-height: 1.72;
+    color: $ink;
+  }
+
+  footer {
+    strong {
+      display: block;
+      font-family: $font-display;
+      font-size: 0.94rem;
+      color: $navy;
+    }
+
+    small {
+      font-size: 0.8rem;
+      color: $ink-muted;
+    }
+  }
+}
+
+/* ==================== 4. CIERRE EDITORIAL ==================== */
+.closingSection {
+  position: relative;
+  z-index: 15;
+  padding: clamp(5.5rem, 11vw, 9.5rem) 0 clamp(6.5rem, 12vw, 10rem);
+  border-top: 1px solid $hairline;
+}
+
+.closingInner {
+  @include container;
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 2.5rem;
+  align-items: end;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.closingTitle {
+  font-family: $font-display;
+  font-size: clamp(2.8rem, 6.6vw, 5.8rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  color: $navy;
+  margin: 0;
+}
+
+.closingRight {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: flex-start;
+
+  p {
+    margin: 0;
+    color: $ink-muted;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+}

@@ -1,0 +1,339 @@
+@use '../../styles/public/tokens' as *;
+
+/* ==================== CONTENEDOR SCROLL-DRIVEN (300vw / 400vh = 1:1) ==================== */
+.section {
+  position: relative;
+  z-index: 20;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  height: 400vh;
+  width: 100%;
+  pointer-events: none;
+
+  @media (max-width: 900px) {
+    height: auto;
+    pointer-events: auto;
+    background-color: #f8f9fc;
+    padding: 4.5rem 0 4rem;
+  }
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+
+  @media (max-width: 900px) {
+    position: static;
+    height: auto;
+    overflow: visible;
+    pointer-events: auto;
+  }
+}
+
+/* Riel exacto de 6 columnas × 50vw = 300vw */
+.track {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 300vw;
+  pointer-events: auto;
+  will-change: transform;
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 36% 32% at 15% 15%, rgba($fuchsia, 0.05), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 80% 80%, rgba($cyan, 0.07), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  box-shadow: 24px 0 64px rgba(7, 8, 24, 0.28);
+
+  @media (max-width: 900px) {
+    transform: none !important;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+/* ==================== PANEL 0: APERTURA TIPOGRÁFICA (50vw) ==================== */
+.introPanel {
+  position: relative;
+  flex: 0 0 50vw;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem clamp(2.25rem, 5.5vw, 5.5rem) 2.5rem;
+  border-right: 1px solid $hairline;
+
+  @media (max-width: 900px) {
+    flex: none;
+    width: 100%;
+    height: auto;
+    border-right: none;
+    justify-content: flex-start;
+    padding: 0 1.25rem 2.75rem;
+  }
+}
+
+.introInner {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  will-change: transform;
+
+  @media (max-width: 900px) {
+    max-width: 100%;
+    transform: none !important;
+  }
+}
+
+.crosshairTop {
+  position: absolute;
+  top: 66px;
+  right: -5px;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: rgba($navy, 0.3);
+  user-select: none;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: $ink-muted;
+  margin-bottom: 1.15rem;
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: $fuchsia;
+  }
+}
+
+.introTitle {
+  font-family: $font-display;
+  font-size: clamp(2.35rem, 4.1vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.042em;
+  color: $navy;
+  margin: 0 0 2rem;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.introAction {
+  display: inline-flex;
+}
+
+/* ==================== PANELES DE PROYECTOS (50vw + AIRE EDITORIAL) ==================== */
+.projectPanel {
+  position: relative;
+  flex: 0 0 50vw;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem clamp(2.25rem, 4.8vw, 4.75rem) 2.5rem;
+  border-right: 1px solid $hairline;
+
+  @media (max-width: 900px) {
+    flex: none;
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-top: 1px solid $hairline;
+    padding: 2.5rem 1.25rem;
+  }
+}
+
+.projectInner {
+  width: 100%;
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  will-change: transform;
+
+  @media (max-width: 900px) {
+    max-width: 100%;
+    transform: none !important;
+  }
+}
+
+.projectMediaLink {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10.2;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e6e9f4;
+
+  &:hover .projectImg {
+    transform: scale(1.04);
+  }
+}
+
+.projectParallaxWrap {
+  position: absolute;
+  inset: 0 -6%;
+  width: 112%;
+  height: 100%;
+  will-change: transform;
+}
+
+.projectImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.85s $ease-expo;
+}
+
+.projectMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  padding-top: 0.15rem;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+}
+
+.projectInfo {
+  min-width: 0;
+}
+
+.projectTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.48);
+  margin-bottom: 0.28rem;
+
+  span {
+    color: $fuchsia;
+  }
+}
+
+.projectTitle {
+  font-family: $font-display;
+  font-size: clamp(1.22rem, 1.55vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: $navy;
+  margin: 0 0 0.3rem;
+}
+
+.projectDesc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.54;
+  color: $ink-muted;
+  max-width: 34ch;
+}
+
+.projectCta {
+  flex-shrink: 0;
+}
+
+/* ==================== PANEL FINAL: CIERRE DINÁMICO (50vw) ==================== */
+.outroPanel {
+  position: relative;
+  flex: 0 0 50vw;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem clamp(2.25rem, 5vw, 5rem) 2.5rem;
+  border-right: 1px solid rgba($navy, 0.14);
+
+  @media (max-width: 900px) {
+    flex: none;
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-top: 1px solid $hairline;
+    padding: 3rem 1.25rem 0.5rem;
+  }
+}
+
+.outroInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  will-change: transform;
+
+  @media (max-width: 900px) {
+    transform: none !important;
+  }
+}
+
+.outroTitle {
+  font-family: $font-display;
+  font-size: clamp(1.35rem, 2.05vw, 1.95rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: $navy;
+  max-width: 24ch;
+  margin: 0 0 1.85rem;
+}
+
+.edgeCross {
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  font-family: $font-display;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: $fuchsia;
+  background: #f8f9fc;
+  user-select: none;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}

@@ -1,0 +1,264 @@
+@use '../../styles/public/tokens' as *;
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  min-height: clamp(600px, 88svh, 820px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 12%, rgba($cyan, 0.085), transparent 64%),
+    radial-gradient(ellipse 38% 34% at 12% 88%, rgba($fuchsia, 0.09), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: rgba(255, 255, 255, 0.58);
+  overflow: hidden;
+  isolation: isolate;
+
+  @media (max-width: 900px) {
+    position: relative;
+    min-height: auto;
+  }
+}
+
+.curtainShade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #020308;
+  pointer-events: none;
+  will-change: opacity;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+}
+
+.inner {
+  @include container;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: clamp(3.5rem, 6.5vh, 5.25rem);
+  padding-bottom: clamp(1.25rem, 2.5vh, 2rem);
+}
+
+/* ==================== FILA SUPERIOR: TÍTULO BLUR + BOTONES ==================== */
+.topRow {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: end;
+  margin-bottom: clamp(2.75rem, 5.5vh, 4.5rem);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+.headline {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.6rem, 5.1vw, 4.5rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.topActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 1.35rem 2.25rem;
+  padding-bottom: 0.45rem;
+}
+
+/* ==================== FILA INTERMEDIA: COPYRIGHT + ENLACES ==================== */
+.midRow {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+  margin-bottom: clamp(2rem, 4.5vh, 3.5rem);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.metaCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.copyright {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.linesHint {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* ==================== COLUMNAS DE ENLACES DERECHAS ==================== */
+.linksGrid {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: clamp(2rem, 4.5vw, 4rem);
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.colGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.colLabel {
+  margin: 0;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.contactStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.socialGrid {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.55rem 2.25rem;
+  align-items: start;
+}
+
+/* Enlace blindado en una sola línea para evitar saltos durante SplitBlurTypeText */
+.footerLink {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  width: max-content;
+  white-space: nowrap;
+  padding: 0.18rem 0 0.34rem;
+  text-decoration: none;
+  font-family: $font-display;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.56);
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: rgba(255, 255, 255, 0.88);
+
+    .linkPrefix {
+      color: $cyan;
+    }
+  }
+}
+
+.linkText {
+  display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.linkPrefix {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.32);
+  flex-shrink: 0;
+  transition: color 0.25s ease;
+}
+
+.linkSweepLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* ==================== LOGOTIPO MONUMENTAL ZAGA EN LÍNEAS ==================== */
+.wordmarkStage {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.wordmarkCanvasWrap {
+  width: 100%;
+  height: clamp(130px, 21vw, 275px);
+  font-family: $font-display;
+  cursor: crosshair;
+  user-select: none;
+}
+
+/* ==================== PIE LEGAL DISCRETO ==================== */
+.legalRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.legalLinks {
+  display: flex;
+  gap: 1.35rem;
+
+  a {
+    color: rgba(255, 255, 255, 0.38);
+    text-decoration: none;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.76);
+    }
+  }
+}

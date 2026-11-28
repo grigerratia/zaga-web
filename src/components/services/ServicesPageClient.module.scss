@@ -1,0 +1,762 @@
+@use '../../styles/public/tokens' as *;
+
+.pageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+/* ==================== ACTOS 1-3: APERTURA OSCURA + PERSIANA A CLARO ==================== */
+.openingTrack {
+  position: relative;
+  height: 410vh;
+  width: 100%;
+  background-color: #060714;
+
+  @media (max-width: 960px) {
+    height: auto;
+  }
+}
+
+.openingSticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 86% 18%, rgba($cyan, 0.11), transparent 64%),
+    radial-gradient(ellipse 40% 38% at 12% 84%, rgba($fuchsia, 0.11), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  isolation: isolate;
+
+  @media (max-width: 960px) {
+    position: relative;
+    height: auto;
+    min-height: 92svh;
+    padding: 7.5rem 0 4.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4.5rem;
+  }
+}
+
+/* Fondo orbital + piezas geométricas ZAGA */
+.orbitalStage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+
+  @media (max-width: 960px) {
+    opacity: 0.45 !important;
+    transform: none !important;
+  }
+}
+
+.orbitalSvg {
+  width: min(92vw, 1120px);
+  height: auto;
+  overflow: visible;
+}
+
+.orbitRing {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.085);
+  stroke-width: 1;
+}
+
+.orbitPiece {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Capas de los 3 actos dentro del sticky */
+.actLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5.5rem 1.5rem 3rem;
+  text-align: center;
+  will-change: transform, opacity, filter;
+
+  @media (max-width: 960px) {
+    position: relative;
+    inset: auto;
+    padding: 0 1.25rem;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+}
+
+.actKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.15rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+
+  span {
+    color: $cyan;
+    font-size: 0.85rem;
+  }
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(3rem, 7.6vw, 6.75rem);
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  color: #f4f6fb;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.heroBottomMeta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1.75rem, 4vh, 2.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1.5rem;
+
+  @media (max-width: 960px) {
+    position: relative;
+    bottom: auto;
+    margin-top: 2.25rem;
+  }
+}
+
+.disciplineTags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 1.35rem;
+  max-width: 720px;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.scrollCircle {
+  position: absolute;
+  right: clamp(1.5rem, 3vw, 2.5rem);
+  bottom: clamp(1.75rem, 4vh, 2.75rem);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.55);
+
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+/* Acto 2: Manifiesto central + botones */
+.manifestoTitle {
+  margin: 0 auto 2.5rem;
+  max-width: 19ch;
+  font-family: $font-display;
+  font-size: clamp(2.15rem, 5.2vw, 4.75rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.048em;
+  color: #f4f6fb;
+}
+
+.manifestoActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.35rem 2.75rem;
+}
+
+/* Acto 3: Banda cinética horizontal */
+.marqueeAct {
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+
+  @media (max-width: 960px) {
+    padding: 1rem 0;
+  }
+}
+
+.marqueeTrack {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(2rem, 4.5vw, 4rem);
+  white-space: nowrap;
+  padding: 0 12vw;
+  will-change: transform;
+
+  @media (max-width: 960px) {
+    transform: none !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+    padding: 0 1.25rem;
+    gap: 0.75rem 1.25rem;
+  }
+}
+
+.marqueeWord {
+  font-family: $font-display;
+  font-size: clamp(2.75rem, 11vw, 9.8rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: #f3f5fa;
+}
+
+.marqueePlus {
+  font-family: $font-display;
+  font-size: clamp(1.5rem, 3.2vw, 2.75rem);
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.marqueeCaption {
+  margin-top: clamp(2rem, 5vh, 3.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+
+  span {
+    color: $fuchsia;
+  }
+}
+
+/* Persiana horizontal compartida (oscuro->claro y claro->oscuro) */
+.blindsLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  pointer-events: none;
+
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+.blindSlatLight {
+  width: 100%;
+  height: calc(100% + 2px);
+  background-color: #f8f9fc;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.blindSlatDark {
+  width: 100%;
+  height: calc(100% + 2px);
+  background-color: #060714;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+/* ==================== ACTO 4: VITRINA 50/50 FIJA POR SERVICIO ==================== */
+.showcaseSection {
+  position: relative;
+  z-index: 12;
+  width: 100%;
+  background-color: #f8f9fc;
+}
+
+.serviceBand {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid $hairline;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.serviceBandFirst {
+  border-top: none;
+}
+
+/* Cruz + exacta en la intersección 50/50 entre servicios */
+.intersectionCross {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-family: $font-display;
+  font-size: 1rem;
+  font-weight: 300;
+  color: rgba($navy, 0.55);
+  pointer-events: none;
+  user-select: none;
+
+  @media (max-width: 960px) {
+    display: none;
+  }
+}
+
+/* Panel izquierdo 50% (alterna claro / oscuro, fijo dentro de su servicio) */
+.leftCol {
+  position: relative;
+  border-right: 1px solid $hairline;
+
+  @media (max-width: 960px) {
+    border-right: none;
+    border-bottom: 1px solid $hairline;
+  }
+}
+
+.leftColLight {
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 20% 24%, rgba($cyan, 0.08), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 68px 68px, 68px 68px;
+  color: $navy;
+}
+
+.leftColDark {
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 80% 24%, rgba($fuchsia, 0.12), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+}
+
+.leftSticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 3.2vh, 2.5rem);
+  padding: clamp(5.5rem, 10vh, 7.5rem) clamp(1.75rem, 4.5vw, 4.25rem)
+    clamp(2.5rem, 5vh, 4rem);
+
+  @media (max-width: 960px) {
+    position: relative;
+    height: auto;
+    padding: 3.5rem 1.5rem;
+  }
+}
+
+.leftMicro {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.visualFrame {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  padding: 0.65rem;
+  border: 1px solid rgba($navy, 0.12);
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.leftColDark .visualFrame {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid $fuchsia;
+  border-left: 1.5px solid $fuchsia;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid $cyan;
+  border-right: 1.5px solid $cyan;
+}
+
+.clothWrap {
+  width: 100%;
+  aspect-ratio: 16 / 10.6;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.frameMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.65rem;
+  font-family: $font-display;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.52;
+
+  strong {
+    color: $fuchsia;
+    font-weight: 700;
+  }
+}
+
+.leftColDark .frameMeta strong {
+  color: $cyan;
+}
+
+/* Panel derecho 50% (claro limpio con lista de capacidades) */
+.rightCol {
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 40% 34% at 88% 16%, rgba($cyan, 0.065), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 68px 68px, 68px 68px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(5rem, 11vh, 8.5rem) clamp(1.75rem, 6vw, 6rem);
+
+  @media (max-width: 960px) {
+    min-height: auto;
+    padding: 3.5rem 1.5rem 4.5rem;
+  }
+}
+
+.rightInner {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.serviceNumTag {
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: $fuchsia;
+  margin-bottom: 0.85rem;
+}
+
+.serviceTitle {
+  margin: 0 0 1.25rem;
+  font-family: $font-display;
+  font-size: clamp(2rem, 3.3vw, 3rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.042em;
+  color: $navy;
+}
+
+.serviceDesc {
+  margin: 0 0 clamp(2.5rem, 5vh, 3.75rem);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: $ink-muted;
+  max-width: 42ch;
+}
+
+.capLabel {
+  margin: 0 0 1.15rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.44);
+}
+
+.capList {
+  width: 100%;
+  list-style: none;
+  margin: 0 0 clamp(2.25rem, 4.5vh, 3rem);
+  padding: 0;
+}
+
+.capItem {
+  position: relative;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid rgba($navy, 0.22);
+  font-family: $font-display;
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: $navy;
+  transition:
+    padding-left 0.35s $ease-expo,
+    color 0.25s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    padding-left: 0.45rem;
+    color: $fuchsia;
+  }
+}
+
+.capSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* ==================== ACTO 5: CÓMO TRABAJAMOS + PERSIANA FINAL AL FOOTER ==================== */
+.processTrack {
+  position: relative;
+  z-index: 20;
+  height: 330vh;
+  width: 100%;
+  background-color: #f3f5fa;
+  border-top: 1px solid $hairline;
+
+  @media (max-width: 960px) {
+    height: auto;
+    box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+  }
+}
+
+.processSticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background-color: #f3f5fa;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 18%, rgba($cyan, 0.08), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  isolation: isolate;
+
+  @media (max-width: 960px) {
+    position: relative;
+    height: auto;
+    padding: 5rem 0 6rem;
+  }
+}
+
+.processLayout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+  width: 100%;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.processRailLabel {
+  padding-top: 1rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.55);
+
+  @media (max-width: 960px) {
+    padding-top: 0;
+  }
+}
+
+.processMain {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.processTitle {
+  margin: 0 0 1rem;
+  font-family: $font-display;
+  font-size: clamp(2.8rem, 6.2vw, 5.4rem);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.052em;
+  color: $navy;
+}
+
+.processSub {
+  margin: 0 0 clamp(3rem, 6.5vh, 4.75rem);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: $ink-muted;
+  max-width: 30ch;
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2rem, 4vw, 3.75rem);
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.stepCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  will-change: opacity, transform;
+
+  @media (max-width: 960px) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.stepKicker {
+  display: inline-block;
+  margin-bottom: 1.15rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.6);
+}
+
+.stepHeading {
+  margin: 0 0 1.15rem;
+  font-family: $font-display;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: $navy;
+}
+
+.stepBody {
+  margin: 0 0 clamp(2rem, 4.5vh, 3.25rem);
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: $ink-muted;
+  max-width: 30ch;
+}
+
+.stepRuleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.stepPlus {
+  font-family: $font-display;
+  font-size: 1rem;
+  font-weight: 300;
+  color: rgba($navy, 0.7);
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.stepLineTrack {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: rgba($navy, 0.1);
+  overflow: hidden;
+}
+
+.stepLineFill {
+  position: absolute;
+  inset: 0;
+  background: rgba($navy, 0.42);
+  transform-origin: left center;
+
+  @media (max-width: 960px) {
+    transform: scaleX(1) !important;
+  }
+}

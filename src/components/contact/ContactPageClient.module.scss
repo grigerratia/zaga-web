@@ -1,0 +1,538 @@
+@use '../../styles/public/tokens' as *;
+
+.pageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+/* ==================== 1. HERO FULL-VIEWPORT OSCURO ==================== */
+.heroSection {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(7rem, 11vh, 9rem) 0 clamp(4rem, 7vh, 5.5rem);
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 86% 20%, rgba($cyan, 0.12), transparent 64%),
+    radial-gradient(ellipse 40% 36% at 10% 84%, rgba($fuchsia, 0.12), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.heroInner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 960px;
+}
+
+.heroKicker {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: $cyan;
+  margin-bottom: 1.4rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(3.6rem, 9.5vw, 8.2rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: #ffffff;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.heroCurve {
+  margin-top: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(1.75rem, 3.2vw, 2.5rem);
+  line-height: 0;
+}
+
+.heroBottomRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  padding-top: 1.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.heroSub {
+  margin: 0;
+  font-size: clamp(0.96rem, 1.25vw, 1.12rem);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+  max-width: 34ch;
+}
+
+.heroCtaWrap {
+  display: inline-flex;
+}
+
+/* ==================== 2. FORMULARIO CON PERSIANA HORIZONTAL ==================== */
+.messageSection {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(5.5rem, 10vw, 8.5rem) 0 clamp(6rem, 10vw, 8.5rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 18%, rgba($cyan, 0.085), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  overflow: hidden;
+  isolation: isolate;
+  /* Sombra inferior física para despegar sobre el Footer fijo */
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+}
+
+/* Persiana horizontal de 10 lamas ligadas al scroll */
+.transitionBlinds {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-rows: repeat(10, 1fr);
+  pointer-events: none;
+}
+
+.transitionSlat {
+  width: 100%;
+  height: calc(100% + 1px);
+  background-color: #060714;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.wizardContainer {
+  @include container;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 780px;
+}
+
+.wizardMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.48);
+
+  strong {
+    color: $fuchsia;
+  }
+}
+
+.selectedTag {
+  font-weight: 600;
+  color: rgba($navy, 0.65);
+}
+
+.progressTrack {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  background: rgba($navy, 0.14);
+  margin-bottom: clamp(2.5rem, 5vh, 3.75rem);
+  overflow: hidden;
+}
+
+.progressBar {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+}
+
+.stepTitle {
+  margin: 0 0 clamp(2rem, 4vh, 2.85rem);
+  font-family: $font-display;
+  font-size: clamp(2.15rem, 4.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.048em;
+  color: $navy;
+}
+
+/* Paso 1: Lista tipográfica limpia de servicios */
+.serviceList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 3rem;
+  border-top: 1px solid $hairline;
+
+  @media (max-width: 620px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.serviceBtn {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border: none;
+  border-bottom: 1px solid $hairline;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: rgba($navy, 0.72);
+  transition:
+    color 0.25s ease,
+    padding-left 0.35s $ease-expo;
+
+  &:hover,
+  &.active {
+    color: $navy;
+    padding-left: 0.5rem;
+
+    .serviceArrow {
+      color: $fuchsia;
+      transform: translateX(4px);
+    }
+
+    .serviceIndex {
+      color: $fuchsia;
+    }
+  }
+}
+
+.serviceSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.serviceLeft {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.85rem;
+}
+
+.serviceIndex {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba($navy, 0.34);
+  transition: color 0.25s ease;
+}
+
+.serviceName {
+  font-family: $font-display;
+  font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.serviceArrow {
+  color: rgba($navy, 0.34);
+  flex-shrink: 0;
+  transition:
+    color 0.25s ease,
+    transform 0.35s $ease-expo;
+}
+
+/* Paso 2 y 3: Campos despejados sin ruido visual */
+.cleanFieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.cleanRowTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.underlineField {
+  position: relative;
+  border-bottom: 1px solid rgba($navy, 0.2);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1.5px;
+    background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.42s $ease-expo;
+    pointer-events: none;
+  }
+
+  &:focus-within::after {
+    transform: scaleX(1);
+  }
+}
+
+.cleanInput,
+.cleanTextarea {
+  width: 100%;
+  padding: 0.85rem 0 0.95rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: $font-display;
+  font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: $navy;
+
+  &::placeholder {
+    color: rgba($navy, 0.34);
+    font-weight: 400;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.cleanTextarea {
+  min-height: 120px;
+  resize: none;
+  line-height: 1.55;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.errorText {
+  margin: 1.4rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid $fuchsia;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: $fuchsia;
+}
+
+.stepNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: clamp(2.25rem, 4vh, 3rem);
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0 0.35rem;
+  border: none;
+  border-bottom: 1px solid rgba($navy, 0.24);
+  background: transparent;
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.62);
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    border-color 0.25s ease;
+
+  &:hover {
+    color: $navy;
+    border-bottom-color: $navy;
+  }
+}
+
+.primaryBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.05rem 2.15rem;
+  border: 1px solid $fuchsia;
+  border-radius: 0;
+  background: $fuchsia;
+  color: #ffffff;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    border-color 0.3s ease,
+    opacity 0.25s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $navy;
+    transform: translateY(102%);
+    transition: transform 0.45s $ease-expo;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: $navy;
+
+    &::before {
+      transform: translateY(0);
+    }
+
+    svg {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  svg {
+    transition: transform 0.3s $ease-expo;
+  }
+}
+
+.spinIcon {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.altWhatsapp {
+  margin-top: clamp(3rem, 5vh, 4rem);
+  padding-top: 1.35rem;
+  border-top: 1px solid $hairline;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.48);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: $navy;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.25s ease;
+
+    &:hover {
+      color: $fuchsia;
+    }
+  }
+}
+
+/* ==================== ESTADO DE ÉXITO ==================== */
+.successWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.35rem;
+}
+
+.successKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: $fuchsia;
+}
+
+.successLead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: $ink-muted;
+  max-width: 42ch;
+}
+
+.successActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+  padding-top: 0.75rem;
+}
+
+.bottomHem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}

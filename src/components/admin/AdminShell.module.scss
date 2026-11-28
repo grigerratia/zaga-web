@@ -1,0 +1,399 @@
+@use '../../styles/public/tokens' as *;
+
+/* ==================== SHELL PRINCIPAL ADMIN ==================== */
+.shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  background-color: #f8f9fc;
+  color: $navy;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== BARRA SUPERIOR MÓVIL ==================== */
+.mobileTopBar {
+  display: none;
+
+  @media (max-width: 1024px) {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.25rem;
+    background-color: #060714;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+}
+
+.mobileBrand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    font-family: $font-display;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: $cyan;
+  }
+
+  strong {
+    font-family: $font-display;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+}
+
+.mobileMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: rgba(3, 4, 12, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+/* ==================== SIDEBAR OSCURO ZAGA ==================== */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1.3rem;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 80% 30% at 100% 0%, rgba($cyan, 0.11), transparent 65%),
+    radial-gradient(ellipse 70% 28% at 0% 100%, rgba($fuchsia, 0.12), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  overflow: hidden;
+
+  @media (max-width: 1024px) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(86vw, 310px);
+    transform: translateX(-104%);
+    transition: transform 0.36s $ease-expo;
+    box-shadow: 24px 0 48px rgba(0, 0, 0, 0.55);
+
+    &.sidebarOpen {
+      transform: translateX(0);
+    }
+  }
+}
+
+.sidebarTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.35rem;
+}
+
+.brandMark {
+  font-family: $font-display;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-decoration: none;
+
+  span {
+    color: $fuchsia;
+    font-weight: 600;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-left: 0.2rem;
+  }
+}
+
+.closeDrawerBtn {
+  display: none;
+
+  @media (max-width: 1024px) {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+  }
+}
+
+.profileCard {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.profileAvatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid rgba($fuchsia, 0.5);
+  background: linear-gradient(135deg, rgba($fuchsia, 0.24), rgba($cyan, 0.18));
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+.profileMeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+
+  strong {
+    font-family: $font-display;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.48);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.quickLinksGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 1.45rem;
+}
+
+.quickLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.56rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease;
+
+  &:hover {
+    border-color: rgba($cyan, 0.55);
+    color: #ffffff;
+    background: rgba($cyan, 0.08);
+  }
+}
+
+.navSectionLabel {
+  padding: 0 0.25rem 0.5rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: $font-display;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.sidebarNav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+.navItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.72rem 0.8rem;
+  font-family: $font-display;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.66);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease,
+    padding-left 0.26s $ease-expo;
+
+  svg {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.44);
+    transition: color 0.22s ease;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    padding-left: 1rem;
+
+    svg {
+      color: $cyan;
+    }
+  }
+
+  &.active {
+    background: linear-gradient(
+      90deg,
+      rgba($fuchsia, 0.18) 0%,
+      rgba($cyan, 0.06) 100%
+    );
+    border-left-color: $fuchsia;
+    color: #ffffff;
+    font-weight: 600;
+
+    svg {
+      color: $cyan;
+    }
+  }
+}
+
+.sidebarFooter {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.signoutBtn {
+  position: relative;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.78rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: $fuchsia;
+    transform: translateY(102%);
+    transition: transform 0.38s $ease-expo;
+  }
+
+  &:hover {
+    border-color: $fuchsia;
+    color: #ffffff;
+
+    &::before {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* ==================== ÁREA DE TRABAJO CLARA CON RETÍCULA ==================== */
+.mainWorkspace {
+  position: relative;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(2rem, 4.2vw, 3.5rem) clamp(1.35rem, 4.2vw, 3.5rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 34% at 90% 8%, rgba($cyan, 0.075), transparent 64%),
+    radial-gradient(ellipse 36% 32% at 6% 92%, rgba($fuchsia, 0.05), transparent 64%),
+    linear-gradient(rgba($navy, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+}
+
+.workspaceInner {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}

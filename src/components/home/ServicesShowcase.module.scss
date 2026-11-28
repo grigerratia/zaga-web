@@ -1,0 +1,464 @@
+@use '../../styles/public/tokens' as *;
+
+/* ==================== CONTENEDOR SCROLL-DRIVEN (DESKTOP + MÓVIL) ==================== */
+.sceneTrack {
+  position: relative;
+  z-index: 16;
+  height: 520vh;
+  width: 100%;
+  background-color: #f8f9fc;
+
+  @media (max-width: 960px) {
+    height: 550vh;
+  }
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #f8f9fc;
+  isolation: isolate;
+}
+
+/* ==================== ATMÓSFERA OSCURA + HUMO SUTIL ==================== */
+.darkBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #070818;
+  pointer-events: none;
+  will-change: opacity;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 68px 68px;
+  }
+}
+
+.smokeOne,
+.smokeTwo {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(95px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.smokeOne {
+  width: 65vw;
+  height: 65vw;
+  min-width: 360px;
+  min-height: 360px;
+  top: -16%;
+  left: -14%;
+  background: radial-gradient(
+    circle,
+    rgba(27, 27, 107, 0.55) 0%,
+    rgba(0, 200, 240, 0.15) 45%,
+    transparent 72%
+  );
+  animation: driftOne 18s ease-in-out infinite alternate;
+}
+
+.smokeTwo {
+  width: 60vw;
+  height: 60vw;
+  min-width: 340px;
+  min-height: 340px;
+  bottom: -20%;
+  right: -12%;
+  background: radial-gradient(
+    circle,
+    rgba(240, 50, 90, 0.18) 0%,
+    rgba(27, 27, 107, 0.42) 48%,
+    transparent 74%
+  );
+  animation: driftTwo 22s ease-in-out infinite alternate;
+}
+
+@keyframes driftOne {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6%, 5%, 0) scale(1.12);
+  }
+}
+
+@keyframes driftTwo {
+  from {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-5%, -4%, 0) scale(0.95);
+  }
+}
+
+/* ==================== HUD SUPERIOR E INFERIOR ==================== */
+.hudLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5.5rem clamp(1.25rem, 4vw, 3.25rem) 2rem;
+  transition: color 0.35s ease;
+
+  @media (max-width: 960px) {
+    padding: 5.15rem 1.25rem 1.5rem;
+  }
+}
+
+.hudLight {
+  color: $navy;
+}
+
+.hudDark {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hudTop {
+  text-align: center;
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.hudBottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 1.5rem;
+
+  @media (max-width: 960px) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: center;
+  }
+}
+
+.hudTagline {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $fuchsia;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 960px) {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+.hudCta {
+  grid-column: 3;
+  justify-self: end;
+  pointer-events: auto;
+  margin-right: 3.5rem;
+
+  @media (max-width: 960px) {
+    margin-right: 0;
+  }
+}
+
+/* ==================== MONOLITO CENTRAL EDITORIAL (LIMPIO, SIN Z) ==================== */
+.monolithWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.monolith {
+  position: relative;
+  width: clamp(240px, 27vw, 390px);
+  aspect-ratio: 1 / 1.04;
+  overflow: hidden;
+  background: #0d0f2b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 40px 100px rgba(0, 0, 0, 0.65),
+    0 0 80px rgba(0, 200, 240, 0.08);
+  will-change: transform, opacity;
+
+  @media (max-width: 960px) {
+    width: min(74vw, 310px);
+  }
+}
+
+.monolithPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.82) contrast(1.06) brightness(0.76);
+  will-change: opacity, transform;
+}
+
+.monolithVignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 45%, transparent 28%, rgba(7, 8, 24, 0.72) 100%),
+    linear-gradient(to top, rgba(7, 8, 24, 0.85) 0%, transparent 40%);
+  z-index: 2;
+}
+
+.monolithIndex {
+  position: absolute;
+  left: 1.15rem;
+  right: 1.15rem;
+  bottom: 1rem;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding-top: 0.65rem;
+}
+
+/* ==================== TIPOGRAFÍA 3D SUPERSAMPLED (CERO PIXELACIÓN) ==================== */
+.stackStage {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 1.25rem;
+  perspective: 950px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+}
+
+.stackRow {
+  display: flex;
+  justify-content: center;
+  font-family: $font-display;
+  font-size: clamp(2.85rem, 8.6vw, 7.8rem);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+
+  @media (max-width: 520px) {
+    font-size: clamp(2.45rem, 13vw, 3.6rem);
+  }
+}
+
+.stackCharSlot {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+}
+
+.stackCharGhost {
+  display: inline-block;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stackCharAnchor {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+// Renderizado a 2.5x para que al escalar hacia la cámara nunca se pixele
+.stackCharHiRes {
+  display: inline-block;
+  font-size: 2.5em;
+  line-height: 0.86;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  will-change: transform, opacity;
+}
+
+/* ==================== SERVICIOS EN ÓRBITA / COLUMNA MÓVIL ==================== */
+.orbitStage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+// Ancla estática centrada en el eje Y (elimina la mezcla de % y vh)
+.orbitAnchor {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(275px, 28vw, 395px);
+  pointer-events: none;
+
+  &--left {
+    left: clamp(2rem, 5.5vw, 6.5rem);
+  }
+
+  &--right {
+    right: clamp(2rem, 5.5vw, 6.5rem);
+  }
+
+  &--mobile {
+    left: 1.25rem;
+    right: 1.25rem;
+    width: auto;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+
+.orbitCard {
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+
+.orbitInner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 1.35rem;
+  color: #ffffff;
+  padding: 1.35rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  transition: border-color 0.35s ease;
+
+  &:hover {
+    border-top-color: $cyan;
+
+    .orbitGlyph {
+      transform: rotate(10deg) scale(1.06);
+      opacity: 0.95;
+    }
+  }
+
+  @media (max-width: 960px) {
+    padding: 1.35rem 1.25rem;
+    background: rgba(7, 8, 24, 0.76);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(0, 200, 240, 0.45);
+  }
+}
+
+.orbitNum {
+  display: inline-block;
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: $fuchsia;
+  margin-bottom: 0.55rem;
+}
+
+.orbitTitle {
+  font-family: $font-display;
+  font-size: clamp(1.5rem, 2.5vw, 2.3rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.75rem;
+  color: #ffffff;
+}
+
+.orbitDesc {
+  margin: 0 0 1.35rem;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 35ch;
+
+  @media (max-width: 960px) {
+    font-size: 0.88rem;
+    margin-bottom: 1.1rem;
+  }
+}
+
+.orbitAction {
+  display: inline-flex;
+}
+
+.orbitGlyph {
+  color: rgba(255, 255, 255, 0.55);
+  opacity: 0.75;
+  transition: transform 0.55s $ease-expo, opacity 0.35s ease;
+  padding-top: 0.25rem;
+
+  @media (max-width: 480px) {
+    svg {
+      width: 42px;
+      height: 42px;
+    }
+  }
+}
+
+/* ==================== RENDIJAS / PERSIANA VENECIANA ==================== */
+.shutterOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.shutterSlatWrap {
+  flex: 1;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.shutterSlat {
+  position: absolute;
+  inset: -1px 0 0 0;
+  background: #f8f9fc;
+  transform-origin: bottom center;
+  will-change: transform;
+}

@@ -1,0 +1,124 @@
+@use '../../styles/public/tokens' as *;
+
+.btn {
+  --btn-ink: #{$navy};
+  --btn-accent: #{$fuchsia};
+  --btn-line: rgba(27, 27, 107, 0.35);
+  --btn-line-hover: #{$fuchsia};
+  --btn-shift: 40px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0 0.65rem;
+  background: transparent;
+  border: none;
+  text-decoration: none;
+  color: var(--btn-ink);
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  // Variantes para adaptarse a cada sección de ZAGA
+  &--fuchsia {
+    --btn-ink: #{$navy};
+    --btn-line: #{$fuchsia};
+    --btn-line-hover: #{$navy};
+    --btn-accent: #{$fuchsia};
+  }
+
+  &--navy {
+    --btn-ink: #{$navy};
+    --btn-line: rgba(27, 27, 107, 0.38);
+    --btn-line-hover: #{$fuchsia};
+    --btn-accent: #{$navy};
+  }
+
+  &--light {
+    --btn-ink: #ffffff;
+    --btn-line: rgba(255, 255, 255, 0.45);
+    --btn-line-hover: #{$cyan};
+    --btn-accent: #{$cyan};
+  }
+
+  &--lightFuchsia {
+    --btn-ink: #ffffff;
+    --btn-line: #{$fuchsia};
+    --btn-line-hover: #{$cyan};
+    --btn-accent: #{$fuchsia};
+  }
+}
+
+.inner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  // Reserva el espacio exacto que recorrerá el texto al desplazarse a la derecha
+  padding-right: var(--btn-shift);
+  overflow: hidden;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.char {
+  display: inline-block;
+  will-change: transform;
+}
+
+.arrowLeft,
+.arrowRight {
+  position: absolute;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.arrowRight {
+  right: 0;
+  color: var(--btn-ink);
+}
+
+.arrowLeft {
+  left: 0;
+  color: var(--btn-line-hover);
+}
+
+/* Carril de la línea inferior con máscara limpia */
+.lineTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lineBase,
+.lineHover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.lineBase {
+  background: var(--btn-line);
+}
+
+.lineHover {
+  background: var(--btn-line-hover);
+}

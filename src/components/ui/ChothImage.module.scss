@@ -1,0 +1,32 @@
+@use '../../styles/public/tokens' as *;
+
+.wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.fallbackImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 3px;
+  transition: opacity 0.4s ease;
+}
+
+// Extiende ligeramente el lienzo transparente para que los bordes al ondear nunca se corten rectos
+.canvas {
+  position: absolute;
+  top: -7%;
+  left: -7%;
+  width: 114%;
+  height: 114%;
+  display: block;
+  pointer-events: auto;
+  transition: opacity 0.45s ease;
+}

@@ -1,0 +1,527 @@
+@use 'abstracts/variables' as *;
+
+@keyframes stageIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================== LIENZO DEL WIZARD ==================== */
+.zen-canvas {
+  min-height: calc(100vh - 7rem);
+  border-radius: 20px;
+  padding: 2.5rem 2.25rem;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(0, 200, 240, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 88%, rgba(240, 50, 90, 0.06), transparent 45%),
+    linear-gradient(160deg, #ffffff 0%, #f5f7fc 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+
+  @media (max-width: 768px) {
+    padding: 1.5rem 1.15rem;
+  }
+}
+
+/* Cabecera discreta con los 4 macro-pasos */
+.zen-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+
+  &__steps {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  &__pill {
+    background: transparent;
+    border: none;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #7c839d;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+      color: $zaga-navy;
+      background: rgba(27, 27, 107, 0.05);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    &--active {
+      background: rgba(27, 27, 107, 0.09);
+      color: $zaga-navy;
+    }
+  }
+}
+
+/* Escenario centrado para 1 solo campo a la vez */
+.zen-stage {
+  max-width: 640px;
+  width: 100%;
+  margin: auto;
+  padding: 1.5rem 0 2.5rem;
+  animation: stageIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zen-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6d78a6;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.zen-prompt {
+  font-family: var(--font-syne), sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  line-height: 1.25;
+  color: $zaga-navy;
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.zen-hint {
+  margin: 0 0 1.85rem;
+  color: #6c738f;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+/* Input sin caja ni bordes duros */
+.zen-input,
+.zen-textarea {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1.5px solid rgba(27, 27, 107, 0.16) !important;
+  border-radius: 0 !important;
+  padding: 0.65rem 0 0.75rem !important;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem) !important;
+  color: $zaga-navy !important;
+  outline: none !important;
+  transition: border-color 0.2s ease;
+
+  &:focus {
+    border-bottom-color: $zaga-cyan !important;
+  }
+
+  &::placeholder {
+    color: rgba(27, 27, 107, 0.28);
+  }
+}
+
+.zen-textarea {
+  font-size: 1.05rem !important;
+  line-height: 1.6;
+  min-height: 110px;
+  resize: vertical;
+}
+
+.zen-dual {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem;
+
+  &__label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6d78a6;
+    margin-bottom: 0.25rem;
+  }
+}
+
+/* Controles de avance (flecha + Enter) */
+.zen-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.25rem;
+  flex-wrap: wrap;
+}
+
+.zen-arrow-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.zen-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  border-radius: 999px;
+  border: none;
+  background: $zaga-navy;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: $zaga-navy-dark;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.zen-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  border: none;
+  background: rgba(27, 27, 107, 0.06);
+  color: $zaga-navy;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(27, 27, 107, 0.12);
+  }
+}
+
+.zen-enter-hint {
+  font-size: 0.78rem;
+  color: #8b93ae;
+}
+
+/* Barra inferior discreta con progreso y botones de guardado */
+.zen-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.zen-dots {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+
+  span {
+    height: 6px;
+    width: 6px;
+    border-radius: 999px;
+    background: rgba(27, 27, 107, 0.16);
+    transition: all 0.22s ease;
+
+    &.is-active {
+      width: 24px;
+      background: $zaga-navy;
+    }
+
+    &.is-done {
+      background: $zaga-cyan;
+    }
+  }
+}
+
+.zen-save-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.zen-btn-subtle {
+  background: rgba(27, 27, 107, 0.06);
+  color: $zaga-navy;
+  border: none;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(27, 27, 107, 0.12);
+  }
+}
+
+.zen-btn-accent {
+  background: linear-gradient(135deg, $zaga-navy 0%, #2d2d8f 100%);
+  color: #fff;
+  border: none;
+  padding: 0.68rem 1.25rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  &:hover:not(:disabled) {
+    opacity: 0.93;
+  }
+}
+
+/* Portada Cloudinary y Video Uploader limpios */
+.zen-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 2rem 1.5rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px dashed rgba(27, 27, 107, 0.2);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: $zaga-cyan;
+    background: rgba(255, 255, 255, 0.95);
+  }
+
+  input[type='file'] {
+    display: none;
+  }
+}
+
+.zen-cover-preview {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 0.85rem;
+  box-shadow: 0 12px 30px rgba(27, 27, 107, 0.1);
+}
+
+/* Lista limpia sin cajas pesadas */
+.zen-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.zen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: #ffffff;
+  }
+
+  strong {
+    color: $zaga-navy;
+    font-size: 0.95rem;
+  }
+
+  small {
+    color: #6c738f;
+    font-size: 0.8rem;
+  }
+}
+
+/* Portada de selección de cursos (Home del creador) */
+.course-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.course-tile {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(27, 27, 107, 0.06);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px rgba(27, 27, 107, 0.1);
+  }
+
+  &__media {
+    height: 155px;
+    background: linear-gradient(135deg, #1b1b6b 0%, #2f338f 65%, #00c8f0 100%);
+    position: relative;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  &__body {
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+
+    h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: $zaga-navy;
+      font-family: var(--font-syne), sans-serif;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #6c738f;
+      flex: 1;
+    }
+  }
+}
+
+/* Opciones minimalistas para tipos de pregunta */
+.zen-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.zen-choice-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.78);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  strong {
+    color: $zaga-navy;
+    font-size: 0.94rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  small {
+    color: #6c738f;
+    font-size: 0.8rem;
+  }
+
+  &:hover {
+    background: #ffffff;
+  }
+
+  &--active {
+    background: #ffffff;
+    border-color: $zaga-cyan;
+    box-shadow: 0 8px 20px rgba(0, 200, 240, 0.12);
+  }
+}
+
+/* ==================== PERFIL MINIMALISTA EN SIDEBARS ==================== */
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+
+  &__avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, $zaga-cyan 0%, #5b6cf9 100%);
+    color: $zaga-navy-dark;
+    font-weight: 800;
+    font-size: 0.86rem;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  &__info {
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 0.88rem;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    small {
+      display: block;
+      font-size: 0.74rem;
+      color: rgba(255, 255, 255, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.sidebar-home-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: rgba(0, 200, 240, 0.25);
+  }
+}

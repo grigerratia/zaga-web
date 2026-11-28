@@ -1,0 +1,893 @@
+@use '../../styles/public/tokens' as *;
+
+.pageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+/* ==================== 1. HERO OSCURO EDITORIAL ==================== */
+.heroSection {
+  position: relative;
+  padding: clamp(7.25rem, 12vh, 9.5rem) 0 clamp(4.5rem, 8vh, 6.5rem);
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 86% 18%, rgba($cyan, 0.13), transparent 64%),
+    radial-gradient(ellipse 42% 38% at 12% 84%, rgba($fuchsia, 0.13), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.topSpecBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: clamp(2.5rem, 5vh, 4rem);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.specAccent {
+  color: $cyan;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: clamp(2.5rem, 5.5vw, 5rem);
+  align-items: center;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+}
+
+.heroLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.heroKicker {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: $cyan;
+  margin-bottom: 1.1rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.65rem, 5.1vw, 4.7rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.048em;
+  color: #ffffff;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.heroLead {
+  margin: 1.65rem 0 2.25rem;
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+  line-height: 1.68;
+  color: rgba(255, 255, 255, 0.68);
+  max-width: 48ch;
+}
+
+/* Ficha técnica sin pastillas */
+.specGrid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 2.35rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.specCell {
+  padding: 1rem 0.9rem 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+
+  &:not(:first-child) {
+    padding-left: 1rem;
+    border-left: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  @media (max-width: 640px) {
+    &:nth-child(3) {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    &:nth-child(3),
+    &:nth-child(4) {
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+  }
+}
+
+.specValue {
+  font-family: $font-display;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.specLabel {
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.35rem 2.75rem;
+}
+
+.anchorLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0 0.45rem;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    border-color 0.25s ease;
+
+  svg {
+    color: $cyan;
+    transition: transform 0.3s $ease-expo;
+  }
+
+  &:hover {
+    color: #ffffff;
+    border-bottom-color: $cyan;
+
+    svg {
+      transform: translate(2px, 2px);
+    }
+  }
+}
+
+/* Columna derecha del Hero: ClothImage + resumen de precio */
+.heroRight {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.frameShell {
+  position: relative;
+  padding: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid $fuchsia;
+  border-left: 1.5px solid $fuchsia;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid $cyan;
+  border-right: 1.5px solid $cyan;
+}
+
+.clothBox {
+  width: 100%;
+  aspect-ratio: 16 / 10.5;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.clothCaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+
+  strong {
+    color: $cyan;
+    font-weight: 600;
+  }
+}
+
+.heroPriceStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.priceMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.priceTagRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.discountTag {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid rgba($cyan, 0.45);
+  color: $cyan;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+}
+
+.priceNumbers {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+
+.priceMain {
+  font-family: $font-display;
+  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.priceOldWrap {
+  position: relative;
+  font-family: $font-display;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.priceStrike {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 52%;
+  height: 1.5px;
+  background: $fuchsia;
+  transform-origin: left center;
+}
+
+.countdown {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.countUnit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.3rem;
+}
+
+.digitSlot {
+  position: relative;
+  height: 1.65rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.digitValue {
+  font-family: $font-display;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.countLabel {
+  margin-top: 0.18rem;
+  font-family: $font-display;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.countSep {
+  padding-top: 0.2rem;
+  font-family: $font-display;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* ==================== SECCIONES CLARAS CON RETÍCULA ==================== */
+.lightSection {
+  position: relative;
+  padding: clamp(5rem, 9vw, 8rem) 0;
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 40% 35% at 88% 16%, rgba($cyan, 0.085), transparent 65%),
+    radial-gradient(ellipse 36% 30% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+}
+
+.lightSectionDivider {
+  border-top: 1px solid $hairline;
+}
+
+.topDivider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin-bottom: clamp(3rem, 6vw, 4.75rem);
+}
+
+.dividerLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: $hairline;
+}
+
+.dividerPlus {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.75rem;
+  background: #f8f9fc;
+  font-family: $font-display;
+  font-size: 0.95rem;
+  font-weight: 300;
+  color: rgba($navy, 0.5);
+  user-select: none;
+}
+
+/* ==================== 2. TRANSFORMACIÓN / ENFOQUE 50/50 ==================== */
+.splitGrid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 2.75rem;
+  }
+}
+
+.stickyLeft {
+  position: sticky;
+  top: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  @media (max-width: 900px) {
+    position: relative;
+    top: 0;
+  }
+}
+
+.sectionKicker {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: $ink-muted;
+  margin-bottom: 0.95rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.2rem, 4.2vw, 3.65rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: $navy;
+}
+
+.curveWrap {
+  margin-top: 0.9rem;
+  margin-bottom: 1.4rem;
+  line-height: 0;
+}
+
+.sectionLead {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.66;
+  color: $ink-muted;
+  max-width: 40ch;
+}
+
+.outcomesList {
+  border-top: 1px solid $hairline;
+}
+
+.outcomeItem {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  gap: 1rem;
+  padding: clamp(1.5rem, 2.8vw, 2.15rem) 0;
+  border-bottom: 1px solid $hairline;
+  transition: padding-left 0.35s $ease-expo;
+
+  &:hover {
+    padding-left: 0.6rem;
+
+    .outcomeNum {
+      color: $fuchsia;
+    }
+  }
+}
+
+.outcomeSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.outcomeNum {
+  font-family: $font-display;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba($navy, 0.44);
+  padding-top: 0.25rem;
+  transition: color 0.25s ease;
+}
+
+.outcomeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  h3 {
+    margin: 0;
+    font-family: $font-display;
+    font-size: clamp(1.18rem, 1.65vw, 1.42rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: $navy;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: $ink-muted;
+    max-width: 52ch;
+  }
+}
+
+/* ==================== 3. TEMARIO INTERACTIVO ==================== */
+.curriculumHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  margin-bottom: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.curriculumStats {
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.54);
+}
+
+.moduleList {
+  border-top: 1px solid $hairline;
+}
+
+.moduleRow {
+  position: relative;
+  border-bottom: 1px solid $hairline;
+}
+
+.moduleSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.moduleTrigger {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: clamp(1.35rem, 2.4vw, 1.85rem) 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Rodillo numérico heredado del CourseShowcase */
+.moduleNumWrap {
+  position: relative;
+  height: 1.25rem;
+  overflow: hidden;
+  font-family: $font-display;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.moduleNumTrack {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  transition: transform 0.38s $ease-expo;
+
+  &.active {
+    transform: translateY(-50%);
+  }
+}
+
+.moduleNumBase {
+  height: 1.25rem;
+  line-height: 1.25rem;
+  color: rgba($navy, 0.45);
+}
+
+.moduleNumActive {
+  height: 1.25rem;
+  line-height: 1.25rem;
+  color: $fuchsia;
+}
+
+.moduleTitle {
+  font-family: $font-display;
+  font-size: clamp(1.1rem, 1.85vw, 1.48rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: $navy;
+  line-height: 1.25;
+}
+
+.moduleToggleIcon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba($navy, 0.16);
+  color: $navy;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.35s $ease-expo;
+
+  &.open {
+    border-color: $fuchsia;
+    color: $fuchsia;
+    transform: rotate(45deg);
+  }
+}
+
+.moduleContentWrap {
+  overflow: hidden;
+}
+
+.moduleContent {
+  padding: 0 0 1.85rem 4.9rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem 3rem;
+
+  @media (max-width: 760px) {
+    padding-left: 0;
+    grid-template-columns: 1fr;
+  }
+}
+
+.moduleDesc {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: $ink-muted;
+}
+
+.moduleTopics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: rgba($navy, 0.84);
+
+    &::before {
+      content: '+';
+      font-family: $font-display;
+      color: $fuchsia;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+  }
+}
+
+/* ==================== 4. INVERSIÓN Y ACCESO (OSCULO) ==================== */
+.pricingSection {
+  position: relative;
+  padding: clamp(5rem, 9.5vw, 8.25rem) 0;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 44% 38% at 88% 18%, rgba($cyan, 0.12), transparent 64%),
+    radial-gradient(ellipse 40% 36% at 12% 84%, rgba($fuchsia, 0.12), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+}
+
+.pricingGrid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(2.5rem, 6vw, 5.5rem);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+}
+
+.pricingKicker {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: $cyan;
+  margin-bottom: 1rem;
+  display: inline-block;
+}
+
+.pricingTitle {
+  margin: 0 0 1.4rem;
+  font-family: $font-display;
+  font-size: clamp(2.25rem, 4.3vw, 3.7rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+}
+
+.includeList {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.95rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 0.94rem;
+    color: rgba(255, 255, 255, 0.82);
+
+    svg {
+      color: $cyan;
+      flex-shrink: 0;
+    }
+  }
+}
+
+.pricingLedger {
+  position: relative;
+  padding: clamp(2rem, 4vw, 3rem);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 1.85rem;
+}
+
+.ledgerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.ledgerPriceBig {
+  font-family: $font-display;
+  font-size: clamp(2.85rem, 5vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.ledgerNote {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.ledgerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+  padding-top: 0.5rem;
+}
+
+/* ==================== 5. FAQ + CIERRE HACIA TELÓN DEL FOOTER ==================== */
+.faqSection {
+  position: relative;
+  padding: clamp(5rem, 9vw, 8rem) 0 clamp(6rem, 11vw, 9rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 20%, rgba($cyan, 0.09), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 82%, rgba($fuchsia, 0.06), transparent 65%),
+    linear-gradient(rgba($navy, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  /* Sombra inferior física para despegar sobre el Footer fijo detrás */
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+}
+
+.faqList {
+  border-top: 1px solid $hairline;
+}
+
+.faqRow {
+  border-bottom: 1px solid $hairline;
+}
+
+.faqTrigger {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.45rem 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: $font-display;
+  font-size: clamp(1.04rem, 1.55vw, 1.24rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: $navy;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: $fuchsia;
+  }
+}
+
+.faqAnswer {
+  margin: 0;
+  padding: 0 2.5rem 1.55rem 0;
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: $ink-muted;
+  max-width: 62ch;
+}
+
+.bottomHem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}

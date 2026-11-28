@@ -1,0 +1,226 @@
+@use '../../styles/public/tokens' as *;
+
+.track {
+  position: relative;
+  z-index: 20;
+  height: 310vh;
+  width: 100%;
+  background-color: #f8f9fc;
+  /* Sombra dirigida solo hacia abajo para no manchar el borde superior */
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+
+  @media (max-width: 860px) {
+    height: 270vh;
+  }
+}
+
+.stickyStage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 20%, rgba($cyan, 0.1), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 82%, rgba($fuchsia, 0.065), transparent 65%),
+    linear-gradient(rgba($navy, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  isolation: isolate;
+}
+
+/* ==================== FASE 1: ESCENARIO CILÍNDRICO 3D ==================== */
+.cylinderViewport {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  perspective: 1150px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cylinderItem {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: min(92vw, 1080px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  will-change: transform, opacity;
+}
+
+.drumKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: $font-display;
+  font-size: clamp(0.72rem, 1.05vw, 0.88rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: rgba($navy, 0.55);
+}
+
+.drumParagraphLine {
+  font-family: $font-display;
+  font-size: clamp(1.18rem, 4.1vw, 3.65rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  color: $navy;
+  white-space: nowrap;
+}
+
+.drumAccent {
+  color: $cyan;
+}
+
+.drumHighlight {
+  font-family: $font-display;
+  font-size: clamp(1.85rem, 5.5vw, 4.85rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: $fuchsia;
+  white-space: nowrap;
+}
+
+.drumButtons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem 2.75rem;
+  padding: 0.75rem 0;
+}
+
+/* ==================== FASE 2 Y 3: REAPARICIÓN CON BLUR + CURVA FINAL ==================== */
+.revealStage {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: clamp(2.25rem, 6vw, 5.5rem);
+  align-items: end;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.leftCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.kicker {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: $ink-muted;
+  margin-bottom: 1rem;
+}
+
+.title {
+  font-family: $font-display;
+  font-size: clamp(2.65rem, 5vw, 4.55rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  color: $navy;
+  margin: 0;
+}
+
+.titleLine {
+  display: block;
+}
+
+.char {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.curveWrap {
+  margin-top: clamp(0.85rem, 1.6vw, 1.3rem);
+  line-height: 0;
+}
+
+.curveSvg {
+  width: clamp(150px, 16vw, 205px);
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.rightCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 0.35rem;
+
+  @media (max-width: 860px) {
+    padding-bottom: 0;
+  }
+}
+
+.lead {
+  margin: 0;
+  font-size: clamp(0.96rem, 1.15vw, 1.05rem);
+  line-height: 1.66;
+  color: $ink-muted;
+  max-width: 40ch;
+}
+
+.rightRule {
+  width: 100%;
+  height: 1px;
+  margin: clamp(1.65rem, 3vw, 2.25rem) 0;
+  background: linear-gradient(90deg, rgba($navy, 0.24) 0\%, rgba($navy, 0.06) 100%);
+  transform-origin: left center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.35rem 2.5rem;
+}
+
+.bottomEdge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, $fuchsia 0\%,$cyan 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}

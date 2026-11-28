@@ -1,0 +1,380 @@
+@use '../../styles/public/tokens' as *;
+
+.section {
+  position: relative;
+  z-index: 15;
+  padding: clamp(5.5rem, 10vw, 8.5rem) 0 clamp(5.5rem, 10vw, 8.5rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 40% 35% at 12% 18%, rgba($fuchsia, 0.055), transparent 65%),
+    radial-gradient(ellipse 38% 34% at 88% 82%, rgba($cyan, 0.09), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+}
+
+.container {
+  @include container;
+}
+
+/* ==================== ENCABEZADO (EJE 50/50) ==================== */
+.header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: $ink-muted;
+  margin-bottom: 0.85rem;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $fuchsia;
+  }
+}
+
+.title {
+  font-family: $font-display;
+  font-size: clamp(2.6rem, 5.4vw, 4.6rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: $navy;
+  margin: 0;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: $ink-muted;
+  max-width: 34ch;
+  padding-bottom: 0.35rem;
+}
+
+/* ==================== DIVISOR CON + CENTRAL ==================== */
+.dividerWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin-bottom: clamp(2.75rem, 5.5vw, 4.75rem);
+}
+
+.dividerLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: $hairline;
+  transform-origin: center center;
+}
+
+.dividerPlus {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.75rem;
+  background: #f8f9fc;
+  font-family: $font-display;
+  font-size: 0.95rem;
+  font-weight: 300;
+  line-height: 1;
+  color: rgba($navy, 0.55);
+  user-select: none;
+}
+
+/* ==================== CUERPO PRINCIPAL (MENÚ + TESTIMONIO) ==================== */
+.bodyGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+/* Columna izquierda: Menú de marcas */
+.brandMenu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+
+  @media (max-width: 860px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.25rem;
+  }
+}
+
+.brandBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0;
+  background: transparent;
+  border: none;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.32);
+  cursor: pointer;
+  transition: color 0.3s ease;
+
+  &:hover {
+    color: rgba($navy, 0.75);
+  }
+
+  &.active {
+    color: $navy;
+  }
+}
+
+.brandArrow {
+  display: inline-flex;
+  align-items: center;
+  color: $fuchsia;
+}
+
+.brandProgressTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: rgba($navy, 0.1);
+  overflow: hidden;
+}
+
+.brandProgressFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  animation: storyProgress 5s linear forwards;
+}
+
+@keyframes storyProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Columna derecha: Cita + Autor */
+.quoteColumn {
+  min-width: 0;
+}
+
+.quoteStage {
+  min-height: clamp(235px, 28vh, 290px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.25rem;
+
+  @media (max-width: 860px) {
+    min-height: 250px;
+  }
+}
+
+.quoteText {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(1.38rem, 2.2vw, 1.95rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  color: $navy;
+  max-width: 34ch;
+}
+
+.authorRow {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.avatarPhoto {
+  width: 62px;
+  height: 62px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba($navy, 0.12);
+}
+
+.avatarMonogram {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: #070818;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: $font-display;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  overflow: hidden;
+  border: 1px solid rgba($navy, 0.14);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  span {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.avatarDot {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: $fuchsia;
+}
+
+.authorMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+
+  strong {
+    font-family: $font-display;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: $navy;
+  }
+
+  small {
+    font-size: 0.82rem;
+    color: $ink-muted;
+  }
+}
+
+/* ==================== FILA INFERIOR: FLECHAS CUADRADAS + CTA ==================== */
+.footerGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-top: clamp(3rem, 6vw, 4.75rem);
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.controlsWrap {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.arrowsGroup {
+  display: inline-flex;
+}
+
+.arrowBtn {
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba($navy, 0.16);
+  background: transparent;
+  color: $navy;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.28s ease,
+    border-color 0.28s ease,
+    color 0.28s ease,
+    transform 0.35s $ease-expo;
+
+  &:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+
+  &:last-child {
+    margin-left: -1px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  &:hover {
+    position: relative;
+    z-index: 1;
+    background: $navy;
+    border-color: $navy;
+    color: #ffffff;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+.counter {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: rgba($navy, 0.45);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: $navy;
+  }
+}
+
+.ctaCol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.25rem;
+}

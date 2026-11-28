@@ -1,0 +1,88 @@
+@use '../../styles/public/tokens' as *;
+
+.float {
+  position: fixed;
+  right: clamp(1rem, 2.4vw, 1.5rem);
+  bottom: clamp(1rem, 2.4vw, 1.5rem);
+  z-index: 75;
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 0.85rem;
+  border-radius: 3px;
+  background: rgba(7, 8, 24, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  text-decoration: none;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(7, 8, 24, 0.34);
+  transition:
+    transform 0.35s $ease-expo,
+    border-color 0.25s ease,
+    background 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: $cyan;
+    background: #070818;
+
+    .labelWrap {
+      max-width: 110px;
+      opacity: 1;
+      margin-left: 0.6rem;
+    }
+  }
+}
+
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #25d366;
+  box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7);
+  animation: pulse 2.2s infinite;
+}
+
+.labelWrap {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 0.4s $ease-expo,
+    opacity 0.3s ease,
+    margin-left 0.4s $ease-expo;
+
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(37, 211, 102, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+  }
+}

@@ -1,0 +1,701 @@
+@use '../../styles/public/tokens' as *;
+
+.pageWrap {
+  position: relative;
+  width: 100%;
+}
+
+.container {
+  @include container;
+  width: 100%;
+}
+
+/* ==================== 1. HERO FULL-VIEWPORT OSCURO ==================== */
+.heroSection {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(7rem, 11vh, 9rem) 0 clamp(4rem, 7vh, 5.5rem);
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 42% at 86% 18%, rgba($cyan, 0.12), transparent 64%),
+    radial-gradient(ellipse 40% 38% at 10% 84%, rgba($fuchsia, 0.12), transparent 64%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: clamp(2rem, 4.5vh, 3.25rem);
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  transition: color 0.25s ease;
+
+  svg {
+    transition: transform 0.3s $ease-expo;
+  }
+
+  &:hover {
+    color: #ffffff;
+
+    svg {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(2.5rem, 5.5vw, 5.5rem);
+  align-items: center;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+}
+
+.heroLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.heroKicker {
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: $cyan;
+  margin-bottom: 1.15rem;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.85rem, 5.8vw, 5.2rem);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+}
+
+.accentDot {
+  color: $fuchsia;
+}
+
+.heroCurve {
+  margin-top: 1rem;
+  margin-bottom: 1.65rem;
+  line-height: 0;
+}
+
+.heroTagline {
+  margin: 0 0 2.5rem;
+  font-size: clamp(0.98rem, 1.25vw, 1.12rem);
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.65);
+  max-width: 38ch;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.35rem 2.75rem;
+}
+
+.heroMediaWrap {
+  will-change: transform;
+
+  @media (max-width: 960px) {
+    transform: none !important;
+  }
+}
+
+.darkFrame {
+  position: relative;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.lightFrame {
+  position: relative;
+  padding: 0.75rem;
+  border: 1px solid rgba($navy, 0.12);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.cornerTL,
+.cornerBR {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+
+.cornerTL {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid $fuchsia;
+  border-left: 1.5px solid $fuchsia;
+}
+
+.cornerBR {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid $cyan;
+  border-right: 1.5px solid $cyan;
+}
+
+.heroClothBox {
+  width: 100%;
+  aspect-ratio: 4 / 3.2;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.frameMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.7rem;
+  font-family: $font-display;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.44);
+
+  strong {
+    color: $cyan;
+    font-weight: 700;
+  }
+}
+
+.frameMetaLight {
+  color: rgba($navy, 0.48);
+
+  strong {
+    color: $fuchsia;
+  }
+}
+
+/* ==================== 2. PERSIANA HORIZONTAL + FICHA Y RESULTADOS ==================== */
+.overviewSection {
+  position: relative;
+  padding: clamp(5.5rem, 9.5vw, 8.5rem) 0;
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 18%, rgba($cyan, 0.085), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.transitionBlinds {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-rows: repeat(10, 1fr);
+  pointer-events: none;
+}
+
+.transitionSlat {
+  width: 100%;
+  height: calc(100% + 1px);
+  background-color: #060714;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+/* Ficha técnica de 3 columnas */
+.specBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid $hairline;
+  border-bottom: 1px solid $hairline;
+  margin-bottom: clamp(4rem, 7.5vw, 6.25rem);
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.specCell {
+  padding: 1.5rem 1.5rem 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  &:not(:first-child) {
+    padding-left: 1.75rem;
+    border-left: 1px solid $hairline;
+
+    @media (max-width: 720px) {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid $hairline;
+    }
+  }
+}
+
+.specLabel {
+  font-family: $font-display;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.44);
+}
+
+.specValue {
+  font-family: $font-display;
+  font-size: clamp(1.05rem, 1.45vw, 1.24rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: $navy;
+}
+
+/* Bloque Qué resuelve */
+.outcomesHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  margin-bottom: clamp(2.75rem, 5vw, 4rem);
+}
+
+.sectionKicker {
+  display: inline-block;
+  font-family: $font-display;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: $fuchsia;
+  margin-bottom: 0.8rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: clamp(2.15rem, 4.1vw, 3.5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: $navy;
+}
+
+.sectionLead {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: $ink-muted;
+  max-width: 40ch;
+}
+
+.outcomesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2rem, 4vw, 3.5rem);
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+}
+
+.outcomeCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 1.5rem;
+  border-top: 1px solid $hairline;
+
+  h3 {
+    margin: 0.75rem 0 0.7rem;
+    font-family: $font-display;
+    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    color: $navy;
+  }
+
+  p {
+    margin: 0 0 1.75rem;
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: $ink-muted;
+    max-width: 32ch;
+  }
+}
+
+.outcomeNum {
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: $fuchsia;
+}
+
+.outcomeRule {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba($navy, 0.55);
+  font-family: $font-display;
+  font-size: 0.95rem;
+  font-weight: 300;
+
+  span:last-child {
+    flex: 1;
+    height: 1px;
+    background: rgba($navy, 0.14);
+  }
+}
+
+/* ==================== 3. QUÉ INCLUYE (50/50 FIJO) ==================== */
+.includesSection {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid $hairline;
+  background-color: #f8f9fc;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.includesLeft {
+  position: relative;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 46% 40% at 80% 24%, rgba($fuchsia, 0.12), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 68px 68px, 68px 68px;
+  color: #ffffff;
+  border-right: 1px solid $hairline;
+
+  @media (max-width: 960px) {
+    border-right: none;
+  }
+}
+
+.includesSticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: clamp(5rem, 9vh, 7rem) clamp(1.75rem, 4.5vw, 4.25rem)
+    clamp(2.5rem, 5vh, 4rem);
+
+  @media (max-width: 960px) {
+    position: relative;
+    height: auto;
+    padding: 3.5rem 1.5rem;
+  }
+}
+
+.includesMicro {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.detailVisualFrame {
+  width: 100%;
+  max-width: 520px;
+}
+
+.detailClothBox {
+  width: 100%;
+  aspect-ratio: 16 / 10.6;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.includesRight {
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 40% 34% at 88% 16%, rgba($cyan, 0.065), transparent 65%),
+    linear-gradient(rgba($navy, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 68px 68px, 68px 68px;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(5rem, 10vh, 8rem) clamp(1.75rem, 6vw, 6rem);
+
+  @media (max-width: 960px) {
+    min-height: auto;
+    padding: 4rem 1.5rem;
+  }
+}
+
+.includesInner {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.capList {
+  width: 100%;
+  list-style: none;
+  margin: 2rem 0 2.75rem;
+  padding: 0;
+  border-top: 1px solid rgba($navy, 0.18);
+}
+
+.capItem {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  padding: 1.05rem 0;
+  border-bottom: 1px solid rgba($navy, 0.18);
+  font-family: $font-display;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: $navy;
+  transition:
+    padding-left 0.35s $ease-expo,
+    color 0.25s ease;
+
+  &:hover {
+    padding-left: 0.5rem;
+    color: $fuchsia;
+  }
+}
+
+.capIndex {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba($navy, 0.38);
+  flex-shrink: 0;
+}
+
+.capSweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* ==================== 4. DUDAS PUNTUALES + SIGUIENTE SERVICIO (TELÓN FOOTER) ==================== */
+.closingSection {
+  position: relative;
+  padding: clamp(5rem, 9vw, 8rem) 0 clamp(5.5rem, 9.5vw, 8rem);
+  background-color: #f8f9fc;
+  background-image:
+    radial-gradient(ellipse 42% 36% at 88% 18%, rgba($cyan, 0.085), transparent 65%),
+    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
+    linear-gradient(rgba($navy, 0.042) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($navy, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
+  border-top: 1px solid $hairline;
+  /* Sombra inferior física para despegar sobre el Footer fijo */
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
+}
+
+.faqGrid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  align-items: start;
+  margin-bottom: clamp(4.5rem, 8.5vw, 7rem);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.faqList {
+  border-top: 1px solid $hairline;
+}
+
+.faqRow {
+  border-bottom: 1px solid $hairline;
+}
+
+.faqTrigger {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.35rem 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: $font-display;
+  font-size: clamp(1rem, 1.45vw, 1.18rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: $navy;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: $fuchsia;
+  }
+}
+
+.faqIcon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba($navy, 0.16);
+  color: $navy;
+  flex-shrink: 0;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.35s $ease-expo;
+
+  &.open {
+    border-color: $fuchsia;
+    color: $fuchsia;
+    transform: rotate(45deg);
+  }
+}
+
+.faqBodyWrap {
+  overflow: hidden;
+}
+
+.faqAnswer {
+  margin: 0;
+  padding: 0 2.5rem 1.45rem 0;
+  font-size: 0.93rem;
+  line-height: 1.64;
+  color: $ink-muted;
+  max-width: 58ch;
+}
+
+/* Banda siguiente servicio */
+.nextBand {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  padding: clamp(2rem, 4vw, 3rem) 0;
+  border-top: 1px solid $hairline;
+  border-bottom: 1px solid $hairline;
+  text-decoration: none;
+  color: $navy;
+  transition: padding-left 0.4s $ease-expo;
+
+  &:hover {
+    padding-left: 0.75rem;
+
+    .nextArrow {
+      color: $fuchsia;
+      transform: translateX(6px);
+    }
+  }
+}
+
+.nextMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nextKicker {
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba($navy, 0.46);
+
+  span {
+    color: $fuchsia;
+  }
+}
+
+.nextTitle {
+  display: block;
+  font-family: $font-display;
+  font-size: clamp(1.75rem, 3.6vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.042em;
+  color: $navy;
+
+  @media (min-width: 720px) {
+    white-space: nowrap;
+  }
+}
+
+.nextArrow {
+  color: rgba($navy, 0.5);
+  flex-shrink: 0;
+  transition:
+    color 0.25s ease,
+    transform 0.35s $ease-expo;
+}
+
+.bottomHem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}
