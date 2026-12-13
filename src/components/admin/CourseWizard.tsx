@@ -621,7 +621,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       <div className={styles.wizardShell}>
         <div className={styles.hubTopRow}>
           <div>
-            <span className={ui.panelKicker}>Catálogo activo</span>
             <h2 className={ui.panelTitle}>Tus cursos en ZAGA</h2>
           </div>
 
@@ -637,8 +636,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
         {courses.length === 0 ? (
           <div className={ui.panelCard}>
-            <span className={styles.cornerTL} aria-hidden="true" />
-            <span className={styles.cornerBR} aria-hidden="true" />
             <h3 className={ui.panelTitle} style={{ marginBottom: '0.5rem' }}>
               Aún no hay cursos creados
             </h3>
@@ -666,8 +663,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
               return (
                 <article key={c.id} className={styles.courseTile}>
-                  <span className={styles.cornerTL} aria-hidden="true" />
-                  <span className={styles.cornerBR} aria-hidden="true" />
 
                   <div className={styles.tileMedia}>
                     {c.cover_image_url ? (
@@ -788,8 +783,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       {/* ===================== MACRO-PASO 1: DATOS DEL CURSO ===================== */}
       {macroStep === 1 && (
         <section className={styles.stageCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
 
           <motion.div
             key={`course-field-${fieldIndex}`}
@@ -1070,8 +1063,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       )}
       {macroStep === 2 && activeCourse && (
         <section className={styles.stageCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
 
           <motion.div
             key="macro-step-2"
@@ -1173,8 +1164,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       {/* ===================== MACRO-PASO 3: CLASES ===================== */}
       {macroStep === 3 && activeCourse && (
         <section className={styles.stageCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
 
           <div className={styles.stageInner}>
             <span className={styles.eyebrow}>Paso 03 · Contenido en video</span>
@@ -1463,8 +1452,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       {/* ===================== MACRO-PASO 4: PRUEBAS ===================== */}
       {macroStep === 4 && activeCourse && (
         <section className={styles.stageCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
 
           <div className={styles.stageInner}>
             <span className={styles.eyebrow}>

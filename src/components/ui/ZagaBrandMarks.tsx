@@ -1,73 +1,51 @@
 export function ZagaWordmark({
   light = false,
-  showSub = false,
 }: {
   light?: boolean;
   showSub?: boolean;
 }) {
-  const ink = light ? '#FFFFFF' : '#1B1B6B';
-
   return (
     <span
       style={{
-        display: 'inline-flex',
-        flexDirection: 'column',
-        lineHeight: 1,
+        position: 'relative',
+        display: 'inline-block',
+        height: '36px',
+        aspectRatio: '2953 / 1070',
+        lineHeight: 0,
         userSelect: 'none',
       }}
     >
-      <svg
-        width="98"
-        height="35"
-        viewBox="0 0 188 66"
-        fill="none"
-        aria-label="ZAGA Estudio Creativo"
-      >
-        <path
-          d="M8 14H48L18 48H48"
-          stroke={ink}
-          strokeWidth="9.5"
-          strokeLinecap="butt"
-          strokeLinejoin="miter"
-        />
-        <circle cx="53" cy="48" r="5" fill="#F0325A" />
-
-        <circle cx="82" cy="34" r="15.5" stroke={ink} strokeWidth="9" />
-        <path d="M97.5 18V51" stroke={ink} strokeWidth="9" />
-
-        <circle cx="126" cy="34" r="15.5" stroke={ink} strokeWidth="9" />
-        <path d="M141.5 18V45" stroke={ink} strokeWidth="9" />
-
-        <path
-          d="M145 5C148.8 5 151.5 7.8 151.5 11.6C151.5 16.2 148 19.6 144.4 21.6L142 18.9C144.3 17.3 145.4 15.5 145.4 13.7C142.4 13.3 140.5 11.2 140.5 8.7C140.5 6.4 142.4 5 145 5Z"
-          fill="#F0325A"
-        />
-
-        <path
-          d="M108 55C118.5 62.5 133.5 62.5 144 55"
-          stroke="#F0325A"
-          strokeWidth="7.5"
-          strokeLinecap="butt"
-        />
-
-        <circle cx="167" cy="34" r="15.5" stroke={ink} strokeWidth="9" />
-        <path d="M182.5 18V51" stroke={ink} strokeWidth="9" />
-      </svg>
-
-      {showSub && (
-        <span
-          style={{
-            fontSize: '0.56rem',
-            letterSpacing: '0.24em',
-            textTransform: 'uppercase',
-            color: light ? 'rgba(255,255,255,0.65)' : '#1B1B6B',
-            marginTop: '3px',
-            fontWeight: 600,
-          }}
-        >
-          Estudio Creativo
-        </span>
-      )}
+      <img
+        src="/images/logo-zaga.png"
+        alt="ZAGA Estudio Creativo"
+        width={100}
+        height={36}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          opacity: light ? 0 : 1,
+          transition: 'opacity 0.25s ease',
+        }}
+      />
+      <img
+        src="/images/logo-zaga-white.png"
+        alt=""
+        aria-hidden="true"
+        width={100}
+        height={36}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          opacity: light ? 1 : 0,
+          transition: 'opacity 0.25s ease',
+        }}
+      />
     </span>
   );
 }

@@ -29,19 +29,14 @@ export default async function AdminCoursesPage() {
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
         <div className={styles.headerText}>
-          <span className={styles.kicker}>Estudio de creación · ZAGA</span>
           <h1 className={styles.title}>
-            Cursos, clases y pruebas<span className={styles.accentDot}>.</span>
+            Cursos<span className={styles.accentDot}>.</span>
           </h1>
-          <p className={styles.subtitle}>
-            Sigue los 4 pasos para configurar precios, portadas, módulos, clases
-            en video y evaluaciones interactivas.
-          </p>
         </div>
 
         <div className={styles.headerCounters}>
           <span className={styles.counterPill}>
-            Cursos <strong>{courseList.length}</strong>
+            Total <strong>{courseList.length}</strong>
           </span>
         </div>
       </header>

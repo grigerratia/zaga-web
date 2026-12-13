@@ -17,14 +17,9 @@ export default async function AdminLeadsPage() {
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
         <div className={styles.headerText}>
-          <span className={styles.kicker}>CRM · ZAGA</span>
           <h1 className={styles.title}>
-            Mensajes y solicitudes<span className={styles.accentDot}>.</span>
+            Mensajes<span className={styles.accentDot}>.</span>
           </h1>
-          <p className={styles.subtitle}>
-            Contactos recibidos desde los formularios públicos de servicios y
-            contacto.
-          </p>
         </div>
 
         <div className={styles.headerCounters}>

@@ -1,8 +1,6 @@
 import type { ClothAnglePreset } from '@/components/ui/ChothImage';
 
-/* Reemplaza esta constante por la ruta de tu logo en /public, ej: '/images/zaga-logo.png' */
-export const HERO_LOGO_IMAGE =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' fill='none'%3E%3Cpath d='M48 56 H172 L60 156 H172' stroke='%23FFFFFF' stroke-width='20' stroke-linecap='square' stroke-linejoin='miter'/%3E%3Cpath d='M62 184 Q110 202 158 184' stroke='%23F0325A' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='182' cy='156' r='10' fill='%23F0325A'/%3E%3C/svg%3E";
+export const HERO_LOGO_IMAGE = '/images/logo-zaga-white.png';
 
 export interface PortfolioProject {
   slug: string;

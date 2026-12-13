@@ -20,14 +20,9 @@ export default async function AdminSettingsPage() {
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
         <div className={styles.headerText}>
-          <span className={styles.kicker}>Sistema · ZAGA</span>
           <h1 className={styles.title}>
-            Configuración general<span className={styles.accentDot}>.</span>
+            Configuración<span className={styles.accentDot}>.</span>
           </h1>
-          <p className={styles.subtitle}>
-            Actualiza el número oficial de WhatsApp, el correo de notificaciones
-            y los métodos de pago aceptados.
-          </p>
         </div>
 
         <div className={styles.headerCounters}>

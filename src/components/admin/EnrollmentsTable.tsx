@@ -186,9 +186,6 @@ export function EnrollmentsTable({
       className={styles.panelCard}
       aria-label="Listado de alumnos e inscripciones"
     >
-      <span className={styles.cornerTL} aria-hidden="true" />
-      <span className={styles.cornerBR} aria-hidden="true" />
-
       <AnimatePresence mode="wait">
         {feedback && (
           <motion.div

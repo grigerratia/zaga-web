@@ -32,7 +32,11 @@ export function ClassroomHubClient({
       <header className={styles.hubTopBar}>
         <div className={styles.hubTopBarInner}>
           <Link href="/curso/aula" className={styles.brandRow}>
-            <span className={styles.brandWordmark}>ZAGA</span>
+            <img
+              src="/images/logo-zaga-white.png"
+              alt="ZAGA Estudio Creativo"
+              className={styles.brandLogo}
+            />
             <span className={styles.brandPill}>Aula</span>
           </Link>
 

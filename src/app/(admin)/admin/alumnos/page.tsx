@@ -20,13 +20,12 @@ export default async function AdminStudentsPage() {
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
         <div className={styles.headerText}>
-          <span className={styles.kicker}>Estudiantes · ZAGA</span>
           <h1 className={styles.title}>
-            Alumnos e inscripciones<span className={styles.accentDot}>.</span>
+            Alumnos<span className={styles.accentDot}>.</span>
           </h1>
           <p className={styles.subtitle}>
-            Al cambiar un alumno a <strong>Pagado</strong>, el sistema crea su
-            cuenta y le envía su enlace de acceso al aula automáticamente.
+            Al cambiar un registro a <strong>Pagado</strong>, enviamos su acceso
+            al aula automáticamente.
           </p>
         </div>
 

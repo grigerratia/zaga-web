@@ -139,9 +139,6 @@ export function BunnyVideoUploader({
           status === 'uploading' ? styles.dropzoneBusy : ''
         }`}
       >
-        <span className={styles.cornerTL} aria-hidden="true" />
-        <span className={styles.cornerBR} aria-hidden="true" />
-
         <span className={styles.dropzoneIcon} aria-hidden="true">
           {status === 'uploading' ? (
             <Loader2 size={22} strokeWidth={2} className={ui.spinIcon} />

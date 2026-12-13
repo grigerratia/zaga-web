@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -19,9 +19,9 @@ import styles from './AdminShell.module.scss';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard, exact: true },
-  { href: '/admin/cursos', label: 'Cursos, Clases y Pruebas', icon: BookOpen },
+  { href: '/admin/cursos', label: 'Cursos y Clases', icon: BookOpen },
   { href: '/admin/alumnos', label: 'Alumnos y Pagos', icon: Users },
-  { href: '/admin/mensajes', label: 'Mensajes de Contacto', icon: Mail },
+  { href: '/admin/mensajes', label: 'Mensajes', icon: Mail },
   { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ] as const;
 
@@ -39,18 +39,32 @@ export function AdminShellClient({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
   return (
     <div className={styles.shell}>
-      {/* Barra móvil */}
       <header className={styles.mobileTopBar}>
-        <div className={styles.mobileBrand}>
-          <span>ZAGA · Admin</span>
-          <strong>Panel de control</strong>
-        </div>
+        <Link href="/admin" className={styles.mobileBrand}>
+          <img
+            src="/images/logo-zaga-white.png"
+            alt="ZAGA Estudio Creativo"
+            className={styles.brandLogoSm}
+          />
+          <span className={styles.adminTag}>Admin</span>
+        </Link>
+
         <button
           type="button"
           className={styles.mobileMenuBtn}
           onClick={() => setMobileOpen(true)}
+          aria-expanded={mobileOpen}
           aria-label="Abrir menú de administración"
         >
           <Menu size={15} strokeWidth={2} />
@@ -66,7 +80,6 @@ export function AdminShellClient({
         />
       )}
 
-      {/* Sidebar oscuro */}
       <aside
         data-lenis-prevent
         className={`${styles.sidebar} ${
@@ -76,11 +89,17 @@ export function AdminShellClient({
         <div className={styles.sidebarTopRow}>
           <Link
             href="/admin"
-            className={styles.brandMark}
+            className={styles.brandLink}
             onClick={() => setMobileOpen(false)}
           >
-            ZAGA<span>.admin</span>
+            <img
+              src="/images/logo-zaga-white.png"
+              alt="ZAGA Estudio Creativo"
+              className={styles.brandLogo}
+            />
+            <span className={styles.adminTag}>Admin</span>
           </Link>
+
           <button
             type="button"
             className={styles.closeDrawerBtn}
@@ -106,7 +125,7 @@ export function AdminShellClient({
             onClick={() => setMobileOpen(false)}
           >
             <Home size={13} strokeWidth={2} />
-            Home
+            Inicio
           </Link>
           <Link
             href="/curso/aula"
@@ -117,8 +136,6 @@ export function AdminShellClient({
             Aula
           </Link>
         </div>
-
-        <span className={styles.navSectionLabel}>Gestión del estudio</span>
 
         <nav
           data-lenis-prevent
@@ -136,6 +153,7 @@ export function AdminShellClient({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`${styles.navItem} ${
                   isActive ? styles.active : ''
                 }`}
@@ -158,7 +176,6 @@ export function AdminShellClient({
         </div>
       </aside>
 
-      {/* Área principal */}
       <main className={styles.mainWorkspace}>
         <div className={styles.workspaceInner}>{children}</div>
       </main>

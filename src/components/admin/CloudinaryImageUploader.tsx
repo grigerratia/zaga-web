@@ -94,9 +94,6 @@ export function CloudinaryImageUploader({ value, onChange }: Props) {
     <div className={styles.uploaderWrap}>
       {value ? (
         <div className={styles.coverPreviewCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-
           <div className={styles.coverPreviewFrame}>
             <img src={value} alt="Portada del curso" />
           </div>
@@ -140,9 +137,6 @@ export function CloudinaryImageUploader({ value, onChange }: Props) {
             uploading ? styles.dropzoneBusy : ''
           }`}
         >
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-
           <span className={styles.dropzoneIcon} aria-hidden="true">
             {uploading ? (
               <Loader2 size={22} strokeWidth={2} className={ui.spinIcon} />

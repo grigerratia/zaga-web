@@ -71,9 +71,6 @@ export function SettingsForm({
 
   return (
     <form onSubmit={handleSubmit} className={styles.panelCard}>
-      <span className={styles.cornerTL} aria-hidden="true" />
-      <span className={styles.cornerBR} aria-hidden="true" />
-
       <AnimatePresence mode="wait">
         {feedback && (
           <motion.div
@@ -99,8 +96,7 @@ export function SettingsForm({
 
       <div className={styles.formStack}>
         <div>
-          <span className={styles.panelKicker}>01 · Canales oficiales</span>
-          <h2 className={styles.panelTitle}>Contacto y notificaciones</h2>
+          <h2 className={styles.panelTitle}>Canales oficiales</h2>
         </div>
 
         <div className={styles.formGridTwo}>
@@ -139,10 +135,7 @@ export function SettingsForm({
         </div>
 
         <div className={styles.sectionDivider}>
-          <span className={styles.panelKicker}>02 · Pasarela manual</span>
-          <h2 className={styles.panelTitle}>
-            Métodos de pago visibles en /curso/pago
-          </h2>
+          <h2 className={styles.panelTitle}>Métodos de pago</h2>
 
           <div className={styles.methodsList}>
             {methods.length === 0 ? (

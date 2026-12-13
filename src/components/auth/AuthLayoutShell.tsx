@@ -24,7 +24,11 @@ export function AuthLayoutShell({
             <ArrowLeft size={15} strokeWidth={2} />
             <span>{backLabel}</span>
           </Link>
-          <span className={styles.brandMark}>ZAGA</span>
+          <img
+            src="/images/logo-zaga.png"
+            alt="ZAGA Estudio Creativo"
+            className={styles.brandLogo}
+          />
         </div>
 
         <section className={styles.card}>

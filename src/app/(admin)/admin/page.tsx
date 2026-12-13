@@ -68,14 +68,9 @@ export default async function AdminOverviewPage() {
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
         <div className={styles.headerText}>
-          <span className={styles.kicker}>Panel Superadmin · ZAGA</span>
           <h1 className={styles.title}>
-            Resumen general<span className={styles.accentDot}>.</span>
+            Resumen<span className={styles.accentDot}>.</span>
           </h1>
-          <p className={styles.subtitle}>
-            Gestiona cursos, videos, evaluaciones, alumnos, mensajes y precios
-            desde un solo lugar.
-          </p>
         </div>
 
         <div className={styles.headerActions}>
@@ -99,9 +94,6 @@ export default async function AdminOverviewPage() {
                   : ''
             }`}
           >
-            <span className={styles.cornerTL} aria-hidden="true" />
-            <span className={styles.cornerBR} aria-hidden="true" />
-
             <div className={styles.statTop}>
               <span className={styles.statLabel}>{stat.label}</span>
               <ArrowUpRight
@@ -121,32 +113,26 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section className={styles.panelCard} aria-label="Accesos rápidos">
-        <span className={styles.cornerTL} aria-hidden="true" />
-        <span className={styles.cornerBR} aria-hidden="true" />
-
         <div className={styles.panelHeader}>
-          <div>
-            <span className={styles.panelKicker}>Operación diaria</span>
-            <h2 className={styles.panelTitle}>Accesos rápidos</h2>
-          </div>
+          <h2 className={styles.panelTitle}>Accesos rápidos</h2>
         </div>
 
         <div className={styles.actionsRow}>
           <Link href="/admin/cursos" className={styles.btnNavy}>
             <BookOpen size={15} strokeWidth={2} />
-            Subir clases y pruebas
+            Cursos y clases
           </Link>
           <Link href="/admin/alumnos" className={styles.btnGhost}>
             <Users size={15} strokeWidth={2} />
-            Aprobar pagos de alumnos
+            Validar pagos
           </Link>
           <Link href="/admin/mensajes" className={styles.btnGhost}>
             <Mail size={15} strokeWidth={2} />
-            Revisar mensajes
+            Mensajes
           </Link>
           <a href="/api/export/enrollments" className={styles.btnGhost}>
             <Download size={15} strokeWidth={2} />
-            Descargar CSV de alumnos
+            Exportar CSV
           </a>
         </div>
       </section>

@@ -78,9 +78,6 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
 
   return (
     <section className={styles.panelCard} aria-label="Listado de mensajes">
-      <span className={styles.cornerTL} aria-hidden="true" />
-      <span className={styles.cornerBR} aria-hidden="true" />
-
       {errorMsg && (
         <div className={styles.alert} role="alert" style={{ marginBottom: '1rem' }}>
           <AlertCircle size={17} strokeWidth={2} />
