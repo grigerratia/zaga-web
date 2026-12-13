@@ -1,3 +1,5 @@
+@use '../../styles/public/tokens' as *;
+
 .pageStack {
   display: flex;
   flex-direction: column;
@@ -14,7 +16,7 @@
 .kicker {
   font-size: 0.8125rem;
   font-weight: 500;
-  color: #6b7280;
+  color: $ink-muted;
 }
 
 .title {
@@ -23,14 +25,14 @@
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #111827;
+  color: $navy;
 }
 
 .subtitle {
   margin: 0.35rem 0 0;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: #4b5563;
+  color: $ink-muted;
   max-width: 65ch;
 }
 
@@ -48,13 +50,17 @@
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background-color: #ffffff;
+  border: 1px solid #e2e5f2;
+  background-color: $canvas;
   font-size: 0.78rem;
-  color: #4b5563;
+  color: $ink-muted;
+
+  svg {
+    color: $fuchsia;
+  }
 
   strong {
-    color: #111827;
+    color: $navy;
     font-weight: 600;
   }
 }
@@ -65,7 +71,7 @@
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -77,9 +83,9 @@
 }
 
 .statusPending {
-  border-color: #fed7aa;
-  background-color: #fff7ed;
-  color: #c2410c;
+  border-color: rgba($fuchsia, 0.3);
+  background-color: rgba($fuchsia, 0.08);
+  color: $fuchsia;
 }
 
 /* ==================== REPRODUCTOR DE VIDEO ==================== */
@@ -88,9 +94,9 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 12px;
-  background-color: #090b10;
+  background-color: $navy-deep;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
 
   iframe {
     position: absolute;
@@ -109,9 +115,9 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: $canvas;
 }
 
 .navSide {
@@ -137,23 +143,24 @@
 }
 
 .navStepBtn {
-  border: 1px solid #d1d5db;
-  background-color: #ffffff;
-  color: #374151;
+  border: 1px solid #cfd4e8;
+  background-color: $canvas;
+  color: $navy;
 
   &:hover {
-    background-color: #f3f4f6;
-    color: #111827;
+    background-color: #f1f3fa;
+    border-color: $navy;
   }
 }
 
 .navNextBtn {
-  border: 1px solid #111827;
-  background-color: #111827;
+  border: 1px solid $navy;
+  background-color: $navy;
   color: #ffffff;
 
   &:hover {
-    background-color: #1f2937;
+    background-color: #131352;
+    border-color: #131352;
   }
 }
 
@@ -181,10 +188,10 @@
   gap: 0.45rem;
   height: 38px;
   padding: 0 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #cfd4e8;
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #111827;
+  background-color: $canvas;
+  color: $navy;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
@@ -195,8 +202,8 @@
     opacity 0.15s ease;
 
   &:hover:not(:disabled) {
-    background-color: #f3f4f6;
-    border-color: #9ca3af;
+    background-color: #f1f3fa;
+    border-color: $navy;
   }
 
   &:disabled {
@@ -218,7 +225,7 @@
 
 .errorMsg {
   font-size: 0.78rem;
-  color: #b91c1c;
+  color: #b41d40;
 }
 
 .spinIcon {
@@ -234,9 +241,9 @@
 /* ==================== TARJETAS DE RECURSOS Y TAREA ==================== */
 .card {
   padding: 1.25rem 1.35rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 12px;
-  background-color: #ffffff;
+  background-color: $canvas;
 }
 
 .cardTitle {
@@ -246,14 +253,18 @@
   gap: 0.45rem;
   font-size: 1rem;
   font-weight: 600;
-  color: #111827;
+  color: $navy;
+
+  svg {
+    color: $fuchsia;
+  }
 }
 
 .bodyText {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.65;
-  color: #374151;
+  color: $ink;
   white-space: pre-line;
   max-width: 72ch;
 }
@@ -271,10 +282,10 @@
   gap: 0.45rem;
   height: 38px;
   padding: 0 0.9rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #cfd4e8;
   border-radius: 8px;
-  background-color: #f9fafb;
-  color: #111827;
+  background-color: #f8f9fd;
+  color: $navy;
   font-size: 0.84rem;
   font-weight: 500;
   text-decoration: none;
@@ -283,13 +294,18 @@
     border-color 0.15s ease;
 
   &:hover {
-    background-color: #f3f4f6;
-    border-color: #9ca3af;
+    background-color: #f1f3fa;
+    border-color: $navy;
   }
 }
 
 .homeworkCard {
-  background-color: #f9fafb;
+  background-color: $canvas;
+  border-left: 3px solid $cyan;
+
+  .cardTitle svg {
+    color: #007d99;
+  }
 }
 
 .emptyNotice {
@@ -297,15 +313,15 @@
   align-items: center;
   gap: 0.65rem;
   padding: 1.15rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: $canvas;
   font-size: 0.9rem;
-  color: #4b5563;
+  color: $ink-muted;
 
   svg {
     flex-shrink: 0;
-    color: #6b7280;
+    color: $navy;
   }
 }
 
@@ -321,16 +337,17 @@
   align-items: flex-start;
   gap: 0.65rem;
   padding: 0.9rem 1rem;
-  border: 1px solid #fecaca;
+  border: 1px solid rgba($fuchsia, 0.3);
   border-radius: 10px;
-  background-color: #fef2f2;
+  background-color: rgba($fuchsia, 0.06);
   font-size: 0.9rem;
   line-height: 1.5;
-  color: #991b1b;
+  color: #b41d40;
 
   svg {
     flex-shrink: 0;
     margin-top: 0.12rem;
+    color: $fuchsia;
   }
 
   strong {
@@ -342,13 +359,17 @@
   border-color: #bbf7d0;
   background-color: #f0fdf4;
   color: #166534;
+
+  svg {
+    color: #16a34a;
+  }
 }
 
 .questionCard {
   padding: 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 12px;
-  background-color: #ffffff;
+  background-color: $canvas;
 }
 
 .questionCorrect {
@@ -356,7 +377,7 @@
 }
 
 .questionWrong {
-  border-color: #fca5a5;
+  border-color: rgba($fuchsia, 0.45);
 }
 
 .questionHead {
@@ -369,7 +390,7 @@
 .questionNum {
   font-size: 0.875rem;
   font-weight: 700;
-  color: #6b7280;
+  color: $fuchsia;
   flex-shrink: 0;
 }
 
@@ -378,13 +399,13 @@
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
-  color: #111827;
+  color: $navy;
 }
 
 .questionHint {
   margin: -0.45rem 0 0.85rem;
   font-size: 0.8125rem;
-  color: #6b7280;
+  color: $ink-muted;
 }
 
 .optionsStack {
@@ -398,20 +419,20 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: $canvas;
   font-size: 0.9rem;
   line-height: 1.45;
-  color: #111827;
+  color: $ink;
   cursor: pointer;
   transition:
     border-color 0.14s ease,
     background-color 0.14s ease;
 
   &:hover {
-    border-color: #d1d5db;
-    background-color: #f9fafb;
+    border-color: #c5cbe6;
+    background-color: #f8f9fd;
   }
 
   input[type='radio'],
@@ -419,14 +440,14 @@
     width: 17px;
     height: 17px;
     flex-shrink: 0;
-    accent-color: #111827;
+    accent-color: $navy;
     cursor: pointer;
   }
 }
 
 .quizOptionSelected {
-  border-color: #111827;
-  background-color: #f3f4f6;
+  border-color: $navy;
+  background-color: rgba($navy, 0.05);
   font-weight: 500;
 }
 
@@ -435,20 +456,20 @@
   max-width: 480px;
   height: 44px;
   padding: 0 0.85rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #d5d9ec;
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: $canvas;
   font-size: 0.9375rem;
-  color: #111827;
+  color: $ink;
 
   &::placeholder {
-    color: #9ca3af;
+    color: #9ba0b8;
   }
 
   &:focus {
     outline: none;
-    border-color: #111827;
-    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+    border-color: $navy;
+    box-shadow: 0 0 0 3px rgba($navy, 0.12);
   }
 }
 
@@ -458,7 +479,7 @@
   gap: 0.5rem;
   margin-top: 0.85rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid #eef0f7;
   font-size: 0.84rem;
   line-height: 1.45;
 
@@ -473,7 +494,7 @@
 }
 
 .feedbackWrong {
-  color: #b91c1c;
+  color: #b41d40;
 }
 
 .quizSubmitRow {
@@ -491,7 +512,7 @@
   padding: 0 1.4rem;
   border: none;
   border-radius: 8px;
-  background-color: #111827;
+  background-color: $navy;
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 600;
@@ -501,7 +522,7 @@
     opacity 0.15s ease;
 
   &:hover:not(:disabled) {
-    background-color: #1f2937;
+    background-color: #131352;
   }
 
   &:disabled {

@@ -1,3 +1,5 @@
+@use '../../styles/public/tokens' as *;
+
 .pageWrap {
   position: relative;
   z-index: 1;
@@ -5,8 +7,8 @@
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(6.25rem, 10vh, 7.5rem) 0 clamp(4.5rem, 8vh, 6.5rem);
-  background-color: #f8f9fb;
-  color: #111827;
+  background-color: $canvas-soft;
+  color: $ink;
   box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.28);
 }
 
@@ -37,12 +39,12 @@
   gap: 0.4rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #4b5563;
+  color: $ink-muted;
   text-decoration: none;
   transition: color 0.15s ease;
 
   &:hover {
-    color: #111827;
+    color: $navy;
   }
 }
 
@@ -62,26 +64,26 @@
   gap: 0.4rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: #9ca3af;
+  color: #9ba0b8;
 
   &.active {
-    color: #111827;
+    color: $navy;
     font-weight: 600;
 
     .stepDot {
-      background-color: #111827;
-      border-color: #111827;
+      background-color: $fuchsia;
+      border-color: $fuchsia;
       color: #ffffff;
     }
   }
 
   &.done {
-    color: #15803d;
+    color: $navy;
 
     .stepDot {
-      background-color: #dcfce7;
-      border-color: #86efac;
-      color: #15803d;
+      background-color: rgba($cyan, 0.14);
+      border-color: rgba($cyan, 0.55);
+      color: #007d99;
     }
   }
 }
@@ -90,8 +92,8 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  border: 1px solid #d1d5db;
-  background-color: #ffffff;
+  border: 1px solid #d5d9ec;
+  background-color: $canvas;
   display: inline-grid;
   place-items: center;
   font-size: 0.75rem;
@@ -101,10 +103,10 @@
 .stepSep {
   width: 18px;
   height: 1px;
-  background-color: #d1d5db;
+  background-color: #d5d9ec;
 
   &.done {
-    background-color: #86efac;
+    background-color: rgba($cyan, 0.65);
   }
 
   @media (max-width: 480px) {
@@ -118,18 +120,18 @@
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
-  color: #111827;
+  color: $navy;
 }
 
 .pageSubtitle {
   margin: 0.45rem 0 0;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: #4b5563;
+  color: $ink-muted;
   max-width: 60ch;
 
   strong {
-    color: #111827;
+    color: $navy;
     font-weight: 600;
   }
 }
@@ -153,29 +155,29 @@
 
 .mainCard {
   padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 12px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
+  background-color: $canvas;
+  box-shadow: 0 2px 8px rgba($navy, 0.035);
 }
 
 .sectionHeading {
   margin: 0 0 0.25rem;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #111827;
+  color: $navy;
 }
 
 .sectionSub {
   margin: 0 0 1.35rem;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #6b7280;
+  color: $ink-muted;
 }
 
 .sectionDivider {
   border: 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #e2e5f2;
   margin: 1.5rem 0;
 }
 
@@ -184,10 +186,11 @@
   position: sticky;
   top: 5.5rem;
   padding: 1.5rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
+  border-top: 3px solid $navy;
   border-radius: 12px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
+  background-color: $canvas;
+  box-shadow: 0 2px 8px rgba($navy, 0.035);
 
   @media (max-width: 860px) {
     position: relative;
@@ -203,7 +206,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #6b7280;
+  color: $fuchsia;
 }
 
 .summaryCourseTitle {
@@ -211,13 +214,13 @@
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.3;
-  color: #111827;
+  color: $navy;
 }
 
 .priceBlock {
   padding: 1rem 0;
-  border-top: 1px solid #f3f4f6;
-  border-bottom: 1px solid #f3f4f6;
+  border-top: 1px solid #eef0f7;
+  border-bottom: 1px solid #eef0f7;
   margin-bottom: 1rem;
 }
 
@@ -233,19 +236,19 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.025em;
-  color: #111827;
+  color: $navy;
 }
 
 .priceCurrency {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #6b7280;
+  color: $ink-muted;
   margin-left: 0.25rem;
 }
 
 .priceOld {
   font-size: 0.9375rem;
-  color: #9ca3af;
+  color: #9ba0b8;
   text-decoration: line-through;
 }
 
@@ -255,18 +258,18 @@
   margin-top: 0.5rem;
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  background-color: rgba($fuchsia, 0.09);
+  border: 1px solid rgba($fuchsia, 0.3);
   font-size: 0.75rem;
   font-weight: 600;
-  color: #b91c1c;
+  color: $fuchsia;
 }
 
 .priceCaption {
   display: block;
   margin-top: 0.45rem;
   font-size: 0.8125rem;
-  color: #6b7280;
+  color: $ink-muted;
 }
 
 .summaryList {
@@ -283,12 +286,12 @@
     gap: 0.5rem;
     font-size: 0.84rem;
     line-height: 1.45;
-    color: #374151;
+    color: $ink;
 
     svg {
       flex-shrink: 0;
       margin-top: 0.15rem;
-      color: #16a34a;
+      color: #008ca8;
     }
   }
 }
@@ -296,20 +299,20 @@
 .summaryStudentRow {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid #eef0f7;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
 
   span {
     font-size: 0.75rem;
-    color: #6b7280;
+    color: $ink-muted;
   }
 
   strong {
     font-size: 0.9375rem;
     font-weight: 600;
-    color: #111827;
+    color: $navy;
   }
 }
 
@@ -320,16 +323,17 @@
   gap: 0.6rem;
   margin-bottom: 1.25rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #fecaca;
+  border: 1px solid rgba($fuchsia, 0.28);
   border-radius: 8px;
-  background-color: #fef2f2;
+  background-color: rgba($fuchsia, 0.06);
   font-size: 0.875rem;
   line-height: 1.45;
-  color: #b91c1c;
+  color: #b41d40;
 
   svg {
     flex-shrink: 0;
     margin-top: 0.12rem;
+    color: $fuchsia;
   }
 }
 
@@ -358,7 +362,7 @@
 .fieldLabel {
   font-size: 0.84rem;
   font-weight: 500;
-  color: #374151;
+  color: $navy;
 }
 
 .selectWrap {
@@ -372,23 +376,23 @@
   width: 100%;
   height: 44px;
   padding: 0 0.85rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #d5d9ec;
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: $canvas;
   font-size: 0.9375rem;
-  color: #111827;
+  color: $ink;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 
   &::placeholder {
-    color: #9ca3af;
+    color: #9ba0b8;
   }
 
   &:focus {
     outline: none;
-    border-color: #111827;
-    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+    border-color: $navy;
+    box-shadow: 0 0 0 3px rgba($navy, 0.12);
   }
 }
 
@@ -402,7 +406,7 @@
   position: absolute;
   right: 0.75rem;
   pointer-events: none;
-  color: #6b7280;
+  color: $ink-muted;
 }
 
 .termsLabel {
@@ -412,7 +416,7 @@
   margin-top: 0.25rem;
   font-size: 0.84rem;
   line-height: 1.5;
-  color: #4b5563;
+  color: $ink-muted;
   cursor: pointer;
 
   input[type='checkbox'] {
@@ -420,18 +424,18 @@
     height: 17px;
     margin-top: 0.15rem;
     flex-shrink: 0;
-    accent-color: #111827;
+    accent-color: $navy;
     cursor: pointer;
   }
 
   a {
-    color: #111827;
+    color: $navy;
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
 
     &:hover {
-      color: #f0325a;
+      color: $fuchsia;
     }
   }
 }
@@ -462,12 +466,13 @@
 }
 
 .primaryBtn {
-  border: 1px solid #111827;
-  background-color: #111827;
+  border: 1px solid $navy;
+  background-color: $navy;
   color: #ffffff;
 
   &:hover:not(:disabled) {
-    background-color: #1f2937;
+    background-color: #131352;
+    border-color: #131352;
   }
 
   &:disabled {
@@ -477,13 +482,13 @@
 }
 
 .secondaryBtn {
-  border: 1px solid #d1d5db;
-  background-color: #ffffff;
-  color: #111827;
+  border: 1px solid #cfd4e8;
+  background-color: $canvas;
+  color: $navy;
 
   &:hover {
-    background-color: #f3f4f6;
-    border-color: #9ca3af;
+    background-color: #f1f3fa;
+    border-color: $navy;
   }
 }
 
@@ -529,9 +534,9 @@
 
 .methodRow {
   padding: 1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 10px;
-  background-color: #f9fafb;
+  background-color: #f8f9fd;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -552,14 +557,14 @@
 .methodName {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #111827;
+  color: $navy;
 }
 
 .methodDetails {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.55;
-  color: #4b5563;
+  color: $ink-muted;
   white-space: pre-line;
   word-break: break-word;
 }
@@ -570,41 +575,42 @@
   gap: 0.35rem;
   height: 34px;
   padding: 0 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #cfd4e8;
   border-radius: 6px;
-  background-color: #ffffff;
+  background-color: $canvas;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: #111827;
+  color: $navy;
   cursor: pointer;
   flex-shrink: 0;
 
   &:hover {
-    background-color: #f3f4f6;
+    background-color: #f1f3fa;
+    border-color: $navy;
   }
 
   &.copied {
-    border-color: #86efac;
-    background-color: #f0fdf4;
-    color: #15803d;
+    border-color: rgba($cyan, 0.55);
+    background-color: rgba($cyan, 0.12);
+    color: #007d99;
   }
 }
 
 .emptyMethods {
   padding: 1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e2e5f2;
   border-radius: 8px;
-  background-color: #f9fafb;
+  background-color: #f8f9fd;
   font-size: 0.875rem;
   line-height: 1.55;
-  color: #4b5563;
+  color: $ink-muted;
 }
 
 .paymentHint {
   margin: 0.65rem 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: #6b7280;
+  color: $ink-muted;
   text-align: center;
 }
 
@@ -622,8 +628,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: rgba($cyan, 0.14);
+  color: #007d99;
   flex-shrink: 0;
 }
 
@@ -641,22 +647,22 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #f3f4f6;
+  border: 1px solid #eef0f7;
   border-radius: 8px;
-  background-color: #f9fafb;
+  background-color: #f8f9fd;
 
   strong {
     display: block;
     font-size: 0.9rem;
     font-weight: 600;
-    color: #111827;
+    color: $navy;
   }
 
   p {
     margin: 0.15rem 0 0;
     font-size: 0.84rem;
     line-height: 1.45;
-    color: #4b5563;
+    color: $ink-muted;
   }
 }
 
@@ -664,7 +670,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background-color: #111827;
+  background-color: $navy;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;
