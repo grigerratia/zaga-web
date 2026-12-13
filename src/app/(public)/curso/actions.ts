@@ -3,41 +3,48 @@
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendEnrollmentNotifications } from '@/lib/email/resend';
+import {
+  checkRateLimit,
+  signEnrollmentToken,
+  verifyEnrollmentToken,
+  verifyTurnstileToken,
+} from '@/lib/security';
 
 const registrationSchema = z.object({
-  course_id: z.string().uuid(),
-  full_name: z.string().trim().min(3, 'Escribe tu nombre completo'),
-  email: z.string().trim().email('Ingresa un correo válido').toLowerCase(),
-  phone: z.string().trim().min(7, 'Ingresa tu número de WhatsApp'),
-  country: z.string().trim().min(2, 'Ingresa tu país'),
-  city: z.string().trim().min(2, 'Ingresa tu ciudad'),
-  company: z.string().trim().optional().default(''),
-  referral_source: z.string().trim().min(2, 'Cuéntanos cómo nos conociste'),
+  course_id: z.string().uuid('Curso inválido'),
+  full_name: z
+    .string()
+    .trim()
+    .min(3, 'Escribe tu nombre completo')
+    .max(120, 'El nombre es demasiado largo'),
+  email: z
+    .string()
+    .trim()
+    .email('Ingresa un correo válido')
+    .max(160)
+    .toLowerCase(),
+  phone: z
+    .string()
+    .trim()
+    .min(7, 'Ingresa tu número de WhatsApp')
+    .max(30, 'Número de teléfono demasiado largo')
+    .regex(/^[+\d\s().-]{7,30}$/, 'Ingresa un número de WhatsApp válido'),
+  country: z.string().trim().min(2, 'Ingresa tu país').max(80),
+  city: z.string().trim().min(2, 'Ingresa tu ciudad').max(80),
+  company: z.string().trim().max(120).optional().default(''),
+  referral_source: z
+    .string()
+    .trim()
+    .min(2, 'Cuéntanos cómo nos conociste')
+    .max(80),
   accepted_terms: z.literal(true, {
     message: 'Debes aceptar los términos y condiciones',
   }),
   turnstile_token: z.string().optional(),
 });
 
-async function verifyTurnstile(token?: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true; // En desarrollo local sin llaves, permite continuar
-  if (!token) return false;
-
-  const formData = new FormData();
-  formData.append('secret', secret);
-  formData.append('response', token);
-
-  const res = await fetch(
-    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-    { method: 'POST', body: formData }
-  );
-  const data = (await res.json()) as { success?: boolean };
-  return Boolean(data.success);
-}
-
 export async function registerStudentAction(input: unknown): Promise<
-  | { ok: true; enrollmentId: string }
+  | { ok: true; enrollmentId: string; token: string }
   | { ok: false; error: string }
 > {
   const parsed = registrationSchema.safeParse(input);
@@ -48,52 +55,108 @@ export async function registerStudentAction(input: unknown): Promise<
     };
   }
 
-  const humanOk = await verifyTurnstile(parsed.data.turnstile_token);
+  const {
+    course_id,
+    full_name,
+    email,
+    phone,
+    country,
+    city,
+    company,
+    referral_source,
+    turnstile_token,
+  } = parsed.data;
+
+  if (!checkRateLimit(`register:${email}`, 6, 10 * 60_000)) {
+    return {
+      ok: false,
+      error: 'Demasiados intentos en poco tiempo. Espera unos minutos e intenta de nuevo.',
+    };
+  }
+
+  const humanOk = await verifyTurnstileToken(turnstile_token);
   if (!humanOk) {
-    return { ok: false, error: 'Verificación anti-spam fallida. Intenta de nuevo.' };
+    return {
+      ok: false,
+      error: 'Completa la verificación de seguridad anti-spam antes de continuar.',
+    };
   }
 
   const admin = createAdminClient();
-  const { course_id, full_name, email, phone, country, city, company, referral_source } =
-    parsed.data;
 
-  // 1. Obtener curso y precio vigente (lanzamiento vs regular)
+  // 1. Obtener curso PUBLICADO y precio vigente (lanzamiento vs regular)
   const { data: course, error: courseErr } = await admin
     .from('courses')
-    .select('id, title, regular_price, launch_price, launch_deadline')
+    .select('id, title, regular_price, launch_price, launch_deadline, max_spots, is_published')
     .eq('id', course_id)
-    .single();
+    .eq('is_published', true)
+    .maybeSingle();
 
   if (courseErr || !course) {
     return { ok: false, error: 'El curso no está disponible en este momento.' };
   }
 
-  const isLaunchActive =
-    course.launch_deadline && new Date(course.launch_deadline) > new Date();
-  const amountDue = Number(
-    isLaunchActive ? course.launch_price : course.regular_price
+  const isLaunchActive = Boolean(
+    course.launch_deadline && new Date(course.launch_deadline) > new Date()
   );
+  const rawPrice = isLaunchActive
+    ? (course.launch_price ?? course.regular_price)
+    : course.regular_price;
+  const amountDue = Number(rawPrice ?? 0);
 
-  // 2. Revisar si el correo ya estaba inscrito en este curso
-  const { data: existing } = await admin
+  // 2. Revisar si el correo ya tiene inscripción activa/pendiente en este curso (ignora canceladas)
+  const { data: existingList } = await admin
     .from('enrollments')
     .select('id, status')
     .eq('course_id', course_id)
     .eq('email', email)
-    .maybeSingle();
+    .neq('status', 'cancelled')
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  const existing = existingList?.[0] ?? null;
 
   if (existing) {
     if (existing.status === 'paid' || existing.status === 'active') {
       return {
         ok: false,
         error:
-          'Este correo ya tiene acceso activo al curso. Inicia sesión en /login.',
+          'Este correo ya tiene acceso activo a este curso. Inicia sesión en /login.',
       };
     }
-    return { ok: true, enrollmentId: existing.id };
+
+    // Reutilizar orden pendiente actualizando monto vigente si el precio cambió
+    await admin
+      .from('enrollments')
+      .update({ amount_due: amountDue })
+      .eq('id', existing.id)
+      .eq('status', 'registered');
+
+    return {
+      ok: true,
+      enrollmentId: existing.id,
+      token: signEnrollmentToken(existing.id),
+    };
   }
 
-  // 3. Guardar nueva inscripción
+  // 3. Verificar cupos disponibles (max_spots) si el curso tiene límite configurado
+  if (typeof course.max_spots === 'number' && course.max_spots > 0) {
+    const { count } = await admin
+      .from('enrollments')
+      .select('id', { count: 'exact', head: true })
+      .eq('course_id', course_id)
+      .in('status', ['paid', 'active', 'payment_sent']);
+
+    if ((count ?? 0) >= course.max_spots) {
+      return {
+        ok: false,
+        error:
+          'Los cupos para esta edición se completaron. Escríbenos por WhatsApp para la lista de espera.',
+      };
+    }
+  }
+
+  // 4. Guardar nueva inscripción
   const { data: inserted, error: insertErr } = await admin
     .from('enrollments')
     .insert({
@@ -108,16 +171,20 @@ export async function registerStudentAction(input: unknown): Promise<
       accepted_terms: true,
       status: 'registered',
       amount_due: amountDue,
-      gateway_provider: 'manual', // Preparado para pasarela en Fase 2
+      gateway_provider: 'manual',
     })
     .select('id')
     .single();
 
   if (insertErr || !inserted) {
-    return { ok: false, error: insertErr?.message ?? 'Error al guardar registro.' };
+    console.error('[registerStudentAction insert error]:', insertErr);
+    return {
+      ok: false,
+      error: 'No pudimos guardar tu registro en este momento. Intenta de nuevo.',
+    };
   }
 
-  // 4. Notificaciones por correo (no bloquean el flujo si Resend está en modo sandbox)
+  // 5. Notificaciones por correo (no bloquean el flujo si Resend falla)
   const { data: settings } = await admin
     .from('site_settings')
     .select('contact_email')
@@ -137,15 +204,32 @@ export async function registerStudentAction(input: unknown): Promise<
     console.warn('Aviso Resend en registro:', mailErr);
   }
 
-  return { ok: true, enrollmentId: inserted.id };
+  return {
+    ok: true,
+    enrollmentId: inserted.id,
+    token: signEnrollmentToken(inserted.id),
+  };
 }
 
-export async function markPaymentSentAction(enrollmentId: string) {
-  if (!enrollmentId) return;
+export async function markPaymentSentAction(
+  enrollmentId: string,
+  token?: string
+): Promise<{ ok: boolean }> {
+  if (!enrollmentId || !verifyEnrollmentToken(enrollmentId, token)) {
+    return { ok: false };
+  }
+
   const admin = createAdminClient();
-  await admin
+  const { error } = await admin
     .from('enrollments')
     .update({ status: 'payment_sent' })
     .eq('id', enrollmentId)
     .eq('status', 'registered');
+
+  if (error) {
+    console.error('[markPaymentSentAction error]:', error);
+    return { ok: false };
+  }
+
+  return { ok: true };
 }

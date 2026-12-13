@@ -1,8 +1,17 @@
 import crypto from 'crypto';
+import { isUuid } from '@/lib/security';
 
-const LIBRARY_ID = process.env.BUNNY_STREAM_LIBRARY_ID!;
-const API_KEY = process.env.BUNNY_STREAM_API_KEY!;
-const TOKEN_KEY = process.env.BUNNY_STREAM_TOKEN_KEY!;
+function getBunnyConfig() {
+  const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID?.trim();
+  const apiKey = process.env.BUNNY_STREAM_API_KEY?.trim();
+  const tokenKey = process.env.BUNNY_STREAM_TOKEN_KEY?.trim();
+
+  if (!libraryId || !apiKey) {
+    throw new Error('Falta configurar las credenciales de Bunny Stream.');
+  }
+
+  return { libraryId, apiKey, tokenKey };
+}
 
 export interface BunnyUploadCredentials {
   videoId: string;
@@ -18,35 +27,43 @@ export interface BunnyUploadCredentials {
 export async function createDirectUploadVideo(
   title: string
 ): Promise<BunnyUploadCredentials> {
+  const { libraryId, apiKey } = getBunnyConfig();
+
   const res = await fetch(
-    `https://video.bunnycdn.com/library/${LIBRARY_ID}/videos`,
+    `https://video.bunnycdn.com/library/${encodeURIComponent(libraryId)}/videos`,
     {
       method: 'POST',
       headers: {
-        AccessKey: API_KEY,
+        AccessKey: apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ title }),
+      signal: AbortSignal.timeout(15000),
     }
   );
 
   if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Error creando video en Bunny Stream: ${errorText}`);
+    const errorText = await res.text().catch(() => '');
+    console.error('[Bunny createVideo error]:', res.status, errorText);
+    throw new Error('No se pudo preparar la subida del video en Bunny Stream.');
   }
 
-  const data = (await res.json()) as { guid: string };
+  const data = (await res.json()) as { guid?: string };
+  if (!data.guid || !isUuid(data.guid)) {
+    throw new Error('Respuesta inesperada de Bunny Stream.');
+  }
+
   const videoId = data.guid;
   const expirationTime = Math.floor(Date.now() / 1000) + 3600; // 1 hora para subir
 
   const signature = crypto
     .createHash('sha256')
-    .update(`${LIBRARY_ID}${API_KEY}${expirationTime}${videoId}`)
+    .update(`${libraryId}${apiKey}${expirationTime}${videoId}`)
     .digest('hex');
 
   return {
     videoId,
-    libraryId: LIBRARY_ID,
+    libraryId,
     expirationTime,
     signature,
   };
@@ -56,11 +73,18 @@ export async function createDirectUploadVideo(
  * 2. Elimina un video en Bunny si el Superadmin borra la clase.
  */
 export async function deleteBunnyVideo(videoId: string): Promise<void> {
+  if (!isUuid(videoId)) {
+    throw new Error('Identificador de video inválido.');
+  }
+
+  const { libraryId, apiKey } = getBunnyConfig();
+
   const res = await fetch(
-    `https://video.bunnycdn.com/library/${LIBRARY_ID}/videos/${videoId}`,
+    `https://video.bunnycdn.com/library/${encodeURIComponent(libraryId)}/videos/${encodeURIComponent(videoId)}`,
     {
       method: 'DELETE',
-      headers: { AccessKey: API_KEY },
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15000),
     }
   );
 
@@ -75,12 +99,21 @@ export async function deleteBunnyVideo(videoId: string): Promise<void> {
 export function getSignedEmbedUrl(
   videoId: string,
   expiresInSeconds = 7200
-): string {
+): string | null {
+  if (!isUuid(videoId)) return null;
+
+  const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID?.trim();
+  const tokenKey = process.env.BUNNY_STREAM_TOKEN_KEY?.trim();
+  if (!libraryId || !tokenKey) {
+    console.error('[Bunny embed error]: Faltan BUNNY_STREAM_LIBRARY_ID o BUNNY_STREAM_TOKEN_KEY.');
+    return null;
+  }
+
   const expires = Math.floor(Date.now() / 1000) + expiresInSeconds;
   const token = crypto
     .createHash('sha256')
-    .update(`${TOKEN_KEY}${videoId}${expires}`)
+    .update(`${tokenKey}${videoId}${expires}`)
     .digest('hex');
 
-  return `https://iframe.mediadelivery.net/embed/${LIBRARY_ID}/${videoId}?token=${token}&expires=${expires}&autoplay=false&preload=true&responsive=true`;
+  return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(libraryId)}/${encodeURIComponent(videoId)}?token=${token}&expires=${expires}&autoplay=false&preload=true&responsive=true`;
 }

@@ -45,20 +45,28 @@ export function SettingsForm({
     setSaving(true);
     setFeedback(null);
 
-    const res = await updateSiteSettingsAction({
-      whatsapp_number: whatsapp,
-      contact_email: email,
-      payment_methods: methods,
-    });
+    try {
+      const res = await updateSiteSettingsAction({
+        whatsapp_number: whatsapp,
+        contact_email: email,
+        payment_methods: methods,
+      });
 
-    setSaving(false);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+
+      setFeedback({ type: 'ok', text: res.message ?? 'Configuración guardada.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al guardar la configuración.',
+      });
+    } finally {
+      setSaving(false);
     }
-
-    setFeedback({ type: 'ok', text: res.message ?? 'Configuración guardada.' });
-    router.refresh();
   }
 
   return (

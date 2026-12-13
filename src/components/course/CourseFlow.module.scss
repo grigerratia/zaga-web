@@ -109,7 +109,7 @@
   background: rgba(255, 255, 255, 0.16);
 
   &.done {
-    background: linear-gradient(90deg, $cyan 0\%,$fuchsia 100%);
+    background: linear-gradient(90deg, $cyan 0%, $fuchsia 100%);
   }
 
   @media (max-width: 520px) {
@@ -466,7 +466,7 @@
     right: 0;
     bottom: -1px;
     height: 1.5px;
-    background: linear-gradient(90deg, $fuchsia 0\%,$cyan 100%);
+    background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.42s $ease-expo;
@@ -866,7 +866,7 @@
   right: 0;
   bottom: 0;
   height: 2px;
-  background: linear-gradient(90deg, $fuchsia 0\%,$cyan 100%);
+  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
   opacity: 0.85;
   pointer-events: none;
 }

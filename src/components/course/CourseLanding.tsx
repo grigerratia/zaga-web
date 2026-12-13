@@ -23,18 +23,23 @@ export interface CourseModuleItem {
   id: string;
   title: string;
   position: number;
+  description?: string | null;
+  lessonTitles?: string[];
 }
 
 export interface CourseLandingProps {
+  slug?: string;
   title: string;
   lead: string;
   coverImage: string;
   price: number;
   comparePrice: number;
-  launchDate: string;
+  launchDate?: string | null;
   isLaunchActive: boolean;
   modules: CourseModuleItem[];
   whatsapp: string;
+  spotsRemaining?: number | null;
+  showCatalogLink?: boolean;
 }
 
 const OUTCOMES = [
@@ -165,6 +170,10 @@ function computeRemaining(targetMs: number) {
   };
 }
 
+function formatPrice(val: number): string {
+  return Number.isInteger(val) ? String(val) : val.toFixed(2);
+}
+
 function AnimatedPrice({
   value,
   className,
@@ -178,17 +187,19 @@ function AnimatedPrice({
 
   useEffect(() => {
     if (!isInView) return;
+    const isInt = Number.isInteger(value);
     const controls = animate(0, value, {
       duration: 1.05,
       ease: EASE_ZAGA,
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
+      onUpdate: (latest) =>
+        setDisplay(isInt ? Math.round(latest) : Math.round(latest * 100) / 100),
     });
     return () => controls.stop();
   }, [isInView, value]);
 
   return (
     <span ref={ref} className={className}>
-      ${display} USD
+      ${formatPrice(display)} USD
     </span>
   );
 }
@@ -215,7 +226,58 @@ function RollingDigit({ value, label }: { value: string; label: string }) {
   );
 }
 
+function CourseLandingCountdown({ launchDate }: { launchDate: string }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(wrapRef, { amount: 0.1 });
+  const [timeLeft, setTimeLeft] = useState({
+    days: '--',
+    hours: '--',
+    mins: '--',
+    secs: '--',
+  });
+
+  useEffect(() => {
+    if (!isInView) return;
+    const targetMs = new Date(launchDate).getTime();
+    if (Number.isNaN(targetMs)) return;
+
+    const tick = () => {
+      if (document.hidden) return;
+      setTimeLeft(computeRemaining(targetMs));
+    };
+    const init = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(init);
+      window.clearInterval(interval);
+    };
+  }, [launchDate, isInView]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className={styles.countdown}
+      aria-label="Cuenta regresiva de lanzamiento"
+    >
+      <RollingDigit value={timeLeft.days} label="Días" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.hours} label="Hrs" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.mins} label="Min" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.secs} label="Seg" />
+    </div>
+  );
+}
+
 export function CourseLanding({
+  slug,
   title,
   lead,
   coverImage,
@@ -225,6 +287,7 @@ export function CourseLanding({
   isLaunchActive,
   modules,
   whatsapp,
+  spotsRemaining = null,
 }: CourseLandingProps) {
   const [hoveredOutcome, setHoveredOutcome] = useState<number | null>(null);
   const [outcomeTriggers, setOutcomeTriggers] = useState<number[]>(() =>
@@ -239,35 +302,25 @@ export function CourseLanding({
 
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-  const [timeLeft, setTimeLeft] = useState({
-    days: '--',
-    hours: '--',
-    mins: '--',
-    secs: '--',
-  });
-
   const ledgerRef = useRef<HTMLDivElement | null>(null);
   const ledgerInView = useInView(ledgerRef, { once: true, amount: 0.3 });
-
-  useEffect(() => {
-    const targetMs = new Date(launchDate).getTime();
-    const tick = () => setTimeLeft(computeRemaining(targetMs));
-    const init = window.setTimeout(tick, 0);
-    const interval = window.setInterval(tick, 1000);
-    return () => {
-      window.clearTimeout(init);
-      window.clearInterval(interval);
-    };
-  }, [launchDate]);
 
   const savingsPct =
     comparePrice > price
       ? Math.round(((comparePrice - price) / comparePrice) * 100)
       : 0;
 
-  const whatsappCourseHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
+  const cleanWa = whatsapp.replace(/\D/g, '') || '584120837354';
+  const whatsappCourseHref = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
     `Hola ZAGA, tengo una consulta sobre el curso "${title}".`
   )}`;
+  const registerHref = slug ? `/curso/${slug}/registro` : '/curso/registro';
+  const isSoldOut = spotsRemaining !== null && spotsRemaining <= 0;
+
+  const dynamicIncludedItems = [
+    `${modules.length} módulos grabados en video HD, sin relleno y directos al grano`,
+    ...INCLUDED_ITEMS.slice(1),
+  ];
 
   function handleOutcomeEnter(idx: number) {
     setHoveredOutcome(idx);
@@ -276,7 +329,11 @@ export function CourseLanding({
 
   function handleModuleEnter(idx: number) {
     setHoveredModule(idx);
-    setModuleTriggers((prev) => prev.map((c, i) => (i === idx ? c + 1 : c)));
+    setModuleTriggers((prev) => {
+      const base =
+        prev.length === modules.length ? prev : modules.map(() => 0);
+      return base.map((c, i) => (i === idx ? c + 1 : c));
+    });
   }
 
   return (
@@ -314,8 +371,8 @@ export function CourseLanding({
                 <p className={styles.heroLead}>{lead}</p>
               </FadeUp>
 
-              <FadeUp delay={0.18} className={styles.specGrid}>
-               <div className={styles.specGrid}>
+              <FadeUp delay={0.18}>
+                <div className={styles.specGrid}>
                   <div className={styles.specCell}>
                     <span className={styles.specValue}>
                       {pad2(modules.length)}
@@ -337,11 +394,12 @@ export function CourseLanding({
                 </div>
               </FadeUp>
 
-              <FadeUp delay={0.24} className={styles.heroActions}>
+              <FadeUp delay={0.24}>
                 <div className={styles.heroActions}>
                   <KineticButton
-                    href="/curso/registro"
-                    label="Inscribirme ahora"
+                    href={isSoldOut ? whatsappCourseHref : registerHref}
+                    external={isSoldOut}
+                    label={isSoldOut ? 'Entrar a lista de espera' : 'Inscribirme ahora'}
                     variant="lightFuchsia"
                   />
                   <a href="#temario" className={styles.anchorLink}>
@@ -404,25 +462,8 @@ export function CourseLanding({
                   </div>
                 </div>
 
-                {isLaunchActive && (
-                  <div
-                    className={styles.countdown}
-                    aria-label="Tiempo restante de preventa"
-                  >
-                    <RollingDigit value={timeLeft.days} label="Días" />
-                    <span className={styles.countSep} aria-hidden="true">
-                      :
-                    </span>
-                    <RollingDigit value={timeLeft.hours} label="Hrs" />
-                    <span className={styles.countSep} aria-hidden="true">
-                      :
-                    </span>
-                    <RollingDigit value={timeLeft.mins} label="Min" />
-                    <span className={styles.countSep} aria-hidden="true">
-                      :
-                    </span>
-                    <RollingDigit value={timeLeft.secs} label="Seg" />
-                  </div>
+                {isLaunchActive && launchDate && (
+                  <CourseLandingCountdown launchDate={launchDate} />
                 )}
               </div>
             </div>
@@ -538,9 +579,19 @@ export function CourseLanding({
               const num = pad2(idx + 1);
               const isHovered = hoveredModule === idx;
               const isOpen = openModuleIdx === idx;
-              const detail =
+              const fallbackDetail =
                 MODULE_DETAILS[idx] ??
                 MODULE_DETAILS[MODULE_DETAILS.length - 1];
+              const modDescription =
+                mod.description?.trim() ||
+                (mod.lessonTitles && mod.lessonTitles.length > 0
+                  ? 'Lecciones prácticas grabadas en video con recursos descargables.'
+                  : fallbackDetail.desc);
+              const modTopics =
+                mod.lessonTitles && mod.lessonTitles.length > 0
+                  ? mod.lessonTitles
+                  : fallbackDetail.topics;
+              const panelId = `course-module-panel-${mod.id}`;
 
               return (
                 <div
@@ -560,6 +611,7 @@ export function CourseLanding({
                     type="button"
                     className={styles.moduleTrigger}
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() => setOpenModuleIdx(isOpen ? null : idx)}
                   >
                     <span className={styles.moduleNumWrap} aria-hidden="true">
@@ -593,6 +645,7 @@ export function CourseLanding({
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
+                        id={panelId}
                         className={styles.moduleContentWrap}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
@@ -600,9 +653,9 @@ export function CourseLanding({
                         transition={{ duration: 0.38, ease: EASE_ZAGA }}
                       >
                         <div className={styles.moduleContent}>
-                          <p className={styles.moduleDesc}>{detail.desc}</p>
+                          <p className={styles.moduleDesc}>{modDescription}</p>
                           <ul className={styles.moduleTopics}>
-                            {detail.topics.map((topic) => (
+                            {modTopics.map((topic) => (
                               <li key={topic}>{topic}</li>
                             ))}
                           </ul>
@@ -641,7 +694,7 @@ export function CourseLanding({
               />
 
               <ul className={styles.includeList}>
-                {INCLUDED_ITEMS.map((item) => (
+                {dynamicIncludedItems.map((item) => (
                   <li key={item}>
                     <Check size={16} strokeWidth={2.2} aria-hidden="true" />
                     <span>{item}</span>
@@ -687,25 +740,8 @@ export function CourseLanding({
                 )}
               </div>
 
-              {isLaunchActive && (
-                <div
-                  className={styles.countdown}
-                  aria-label="Cuenta regresiva de lanzamiento"
-                >
-                  <RollingDigit value={timeLeft.days} label="Días" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.hours} label="Hrs" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.mins} label="Min" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.secs} label="Seg" />
-                </div>
+              {isLaunchActive && launchDate && (
+                <CourseLandingCountdown launchDate={launchDate} />
               )}
 
               <p className={styles.ledgerNote}>
@@ -716,8 +752,9 @@ export function CourseLanding({
 
               <div className={styles.ledgerActions}>
                 <KineticButton
-                  href="/curso/registro"
-                  label="Inscribirme ahora"
+                  href={isSoldOut ? whatsappCourseHref : registerHref}
+                  external={isSoldOut}
+                  label={isSoldOut ? 'Entrar a lista de espera' : 'Inscribirme ahora'}
                   variant="lightFuchsia"
                 />
                 <KineticButton

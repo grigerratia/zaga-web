@@ -22,6 +22,7 @@ import { SplitBlurTypeText } from '@/components/ui/SplitBlurTypeText';
 import styles from './CourseShowcase.module.scss';
 
 export interface CourseShowcaseProps {
+  slug?: string;
   kicker?: string;
   title?: string;
   lead?: string;
@@ -29,7 +30,9 @@ export interface CourseShowcaseProps {
   price?: number;
   comparePrice?: number;
   launchDate?: string;
+  isLaunchActive?: boolean;
   modules?: string[];
+  totalCoursesCount?: number;
 }
 
 const DEFAULT_MODULES = [
@@ -68,6 +71,10 @@ function CourseShutterSlat({
   );
 }
 
+function formatPrice(val: number): string {
+  return Number.isInteger(val) ? String(val) : val.toFixed(2);
+}
+
 function AnimatedPrice({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const isInView = useInView(ref, { once: true, amount: 0.4 });
@@ -75,17 +82,19 @@ function AnimatedPrice({ value }: { value: number }) {
 
   useEffect(() => {
     if (!isInView) return;
+    const isInt = Number.isInteger(value);
     const controls = animate(0, value, {
       duration: 1.15,
       ease: EASE_ZAGA,
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
+      onUpdate: (latest) =>
+        setDisplay(isInt ? Math.round(latest) : Math.round(latest * 100) / 100),
     });
     return () => controls.stop();
   }, [isInView, value]);
 
   return (
     <span ref={ref} className={styles.priceMain}>
-      ${display} USD
+      ${formatPrice(display)} USD
     </span>
   );
 }
@@ -130,28 +139,150 @@ function computeRemaining(targetMs: number) {
   };
 }
 
-export function CourseShowcase({
-  kicker = 'Formación oficial · Enero 2027',
-  title = 'Gestión de redes sociales con IA',
-  lead = 'Modalidad 100% grabada y a tu ritmo, con acceso de por vida y actualizaciones.',
-  coverImage = DEFAULT_COVER,
-  price = 97,
-  comparePrice = 147,
-  launchDate = '2027-01-15T12:00:00-04:00',
-  modules = DEFAULT_MODULES,
-}: CourseShowcaseProps) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [triggers, setTriggers] = useState<number[]>(() =>
-    modules.map(() => 0)
-  );
-  const [shutterClosedNav, setShutterClosedNav] = useState(false);
+/** Aislado para evitar re-renderizar toda la sección (y ClothImage WebGL) cada segundo. */
+function ShowcaseCountdown({ launchDate }: { launchDate: string }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(wrapRef, { amount: 0.1 });
   const [timeLeft, setTimeLeft] = useState({
     days: '--',
     hours: '--',
     mins: '--',
     secs: '--',
   });
+
+  useEffect(() => {
+    if (!isInView) return;
+    const targetMs = new Date(launchDate).getTime();
+    if (Number.isNaN(targetMs)) return;
+
+    const tick = () => {
+      if (document.hidden) return;
+      setTimeLeft(computeRemaining(targetMs));
+    };
+    const initialTimer = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+    };
+  }, [launchDate, isInView]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className={styles.countdown}
+      aria-label="Cuenta regresiva de lanzamiento"
+    >
+      <RollingDigit value={timeLeft.days} label="Días" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.hours} label="Hrs" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.mins} label="Min" />
+      <span className={styles.countSep} aria-hidden="true">
+        :
+      </span>
+      <RollingDigit value={timeLeft.secs} label="Seg" />
+    </div>
+  );
+}
+
+/** Aislado para que el hover sobre módulos no re-renderice ClothImage ni el resto de la escena. */
+function ShowcaseModuleList({ modules }: { modules: string[] }) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [triggers, setTriggers] = useState<number[]>(() =>
+    modules.map(() => 0)
+  );
+
+  function handleModuleEnter(idx: number) {
+    setHoveredIdx(idx);
+    setTriggers((prev) => {
+      const base =
+        prev.length === modules.length ? prev : modules.map(() => 0);
+      return base.map((count, i) => (i === idx ? count + 1 : count));
+    });
+  }
+
+  return (
+    <ul
+      className={styles.moduleList}
+      onMouseLeave={() => setHoveredIdx(null)}
+    >
+      {modules.map((mod, idx) => {
+        const num = pad2(idx + 1);
+        const isActive = hoveredIdx === idx;
+
+        return (
+          <li
+            key={`${idx}-${mod}`}
+            className={styles.moduleItem}
+            onMouseEnter={() => handleModuleEnter(idx)}
+          >
+            {isActive && (
+              <motion.span
+                layoutId="zaga-course-module-glow"
+                className={styles.moduleHoverGlow}
+                transition={{
+                  type: 'spring',
+                  stiffness: 340,
+                  damping: 30,
+                }}
+              />
+            )}
+
+            <motion.span
+              className={styles.moduleSweepLine}
+              initial={false}
+              animate={{ scaleX: isActive ? 1 : 0 }}
+              transition={{ duration: 0.42, ease: EASE_ZAGA }}
+            />
+
+            <span className={styles.moduleNumWrap} aria-hidden="true">
+              <span
+                className={`${styles.moduleNumTrack} ${
+                  isActive ? styles.active : ''
+                }`}
+              >
+                <span className={styles.moduleNumBase}>{num}</span>
+                <span className={styles.moduleNumActive}>{num}</span>
+              </span>
+            </span>
+
+            <span
+              className={`${styles.moduleText} ${
+                isActive ? styles.active : ''
+              }`}
+            >
+              <SplitBlurTypeText
+                text={mod}
+                triggerCount={triggers[idx] ?? 0}
+              />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function CourseShowcase({
+  slug,
+  kicker = 'Formación oficial · Academia ZAGA',
+  title = 'Gestión de redes sociales con IA',
+  lead = 'Modalidad 100% grabada y a tu ritmo, con acceso de por vida y actualizaciones.',
+  coverImage = DEFAULT_COVER,
+  price = 97,
+  comparePrice = 147,
+  launchDate = '2027-01-15T12:00:00-04:00',
+  isLaunchActive = true,
+  modules = DEFAULT_MODULES,
+  totalCoursesCount = 1,
+}: CourseShowcaseProps) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [shutterClosedNav, setShutterClosedNav] = useState(false);
 
   const priceRef = useRef<HTMLDivElement | null>(null);
   const priceInView = useInView(priceRef, { once: true, amount: 0.3 });
@@ -166,28 +297,15 @@ export function CourseShowcase({
     setShutterClosedNav((prev) => (prev === isLight ? prev : isLight));
   });
 
-  useEffect(() => {
-    const targetMs = new Date(launchDate).getTime();
-    const tick = () => setTimeLeft(computeRemaining(targetMs));
-    const initialTimer = window.setTimeout(tick, 0);
-    const interval = window.setInterval(tick, 1000);
-    return () => {
-      window.clearTimeout(initialTimer);
-      window.clearInterval(interval);
-    };
-  }, [launchDate]);
-
-  function handleModuleEnter(idx: number) {
-    setHoveredIdx(idx);
-    setTriggers((prev) =>
-      prev.map((count, i) => (i === idx ? count + 1 : count))
-    );
-  }
-
   const savingsPct =
     comparePrice > price
       ? Math.round(((comparePrice - price) / comparePrice) * 100)
       : 0;
+
+  const registerHref = slug ? `/curso/${slug}/registro` : '/curso/registro';
+  const secondaryHref = totalCoursesCount > 1 ? '/curso' : slug ? `/curso/${slug}` : '/curso';
+  const secondaryLabel =
+    totalCoursesCount > 1 ? 'Ver todos los cursos' : 'Ver temario completo';
 
   return (
     <div ref={trackRef} className={styles.revealTrack}>
@@ -219,74 +337,17 @@ export function CourseShowcase({
                 <p className={styles.lead}>{lead}</p>
               </FadeUp>
 
-              <ul
-                className={styles.moduleList}
-                onMouseLeave={() => setHoveredIdx(null)}
-              >
-                {modules.map((mod, idx) => {
-                  const num = pad2(idx + 1);
-                  const isActive = hoveredIdx === idx;
-
-                  return (
-                    <li
-                      key={mod}
-                      className={styles.moduleItem}
-                      onMouseEnter={() => handleModuleEnter(idx)}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="zaga-course-module-glow"
-                          className={styles.moduleHoverGlow}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 340,
-                            damping: 30,
-                          }}
-                        />
-                      )}
-
-                      <motion.span
-                        className={styles.moduleSweepLine}
-                        initial={false}
-                        animate={{ scaleX: isActive ? 1 : 0 }}
-                        transition={{ duration: 0.42, ease: EASE_ZAGA }}
-                      />
-
-                      <span className={styles.moduleNumWrap} aria-hidden="true">
-                        <span
-                          className={`${styles.moduleNumTrack} ${
-                            isActive ? styles.active : ''
-                          }`}
-                        >
-                          <span className={styles.moduleNumBase}>{num}</span>
-                          <span className={styles.moduleNumActive}>{num}</span>
-                        </span>
-                      </span>
-
-                      <span
-                        className={`${styles.moduleText} ${
-                          isActive ? styles.active : ''
-                        }`}
-                      >
-                        <SplitBlurTypeText
-                          text={mod}
-                          triggerCount={triggers[idx] ?? 0}
-                        />
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ShowcaseModuleList modules={modules} />
 
               <div className={styles.actions}>
                 <KineticButton
-                  href="/curso/registro"
+                  href={registerHref}
                   label="Inscribirme ahora"
                   variant="lightFuchsia"
                 />
                 <KineticButton
-                  href="/curso"
-                  label="Ver temario completo"
+                  href={secondaryHref}
+                  label={secondaryLabel}
                   variant="light"
                 />
               </div>
@@ -303,7 +364,7 @@ export function CourseShowcase({
                   borderRadius={12}
                 />
                 <div className={styles.clothCaption}>
-                  <span>07 Módulos · Acceso vitalicio</span>
+                  <span>{pad2(modules.length)} Módulos · Acceso vitalicio</span>
                   <strong>Mueve el cursor</strong>
                 </div>
               </div>
@@ -311,9 +372,11 @@ export function CourseShowcase({
               <div ref={priceRef} className={styles.priceBlock}>
                 <div className={styles.priceHeader}>
                   <span className={styles.priceLabel}>
-                    Lanzamiento · Pago único
+                    {isLaunchActive
+                      ? 'Lanzamiento · Pago único'
+                      : 'Acceso completo · Pago único'}
                   </span>
-                  {savingsPct > 0 && (
+                  {isLaunchActive && savingsPct > 0 && (
                     <span className={styles.savePill}>
                       -{savingsPct}% Preventa
                     </span>
@@ -340,24 +403,9 @@ export function CourseShowcase({
                   )}
                 </div>
 
-                <div
-                  className={styles.countdown}
-                  aria-label="Cuenta regresiva de lanzamiento"
-                >
-                  <RollingDigit value={timeLeft.days} label="Días" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.hours} label="Hrs" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.mins} label="Min" />
-                  <span className={styles.countSep} aria-hidden="true">
-                    :
-                  </span>
-                  <RollingDigit value={timeLeft.secs} label="Seg" />
-                </div>
+                {isLaunchActive && launchDate && (
+                  <ShowcaseCountdown launchDate={launchDate} />
+                )}
               </div>
             </div>
           </div>

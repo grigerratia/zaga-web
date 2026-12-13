@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -52,6 +52,15 @@ export function CoursePlayerShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const completedSet = new Set(completedLessonIds);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
   return (
     <div className={styles.shell}>
       {/* Barra móvil */}
@@ -64,6 +73,7 @@ export function CoursePlayerShell({
           type="button"
           className={styles.mobileMenuBtn}
           onClick={() => setMobileOpen(true)}
+          aria-expanded={mobileOpen}
           aria-label="Abrir temario del curso"
         >
           <Menu size={15} strokeWidth={2} />
@@ -149,7 +159,7 @@ export function CoursePlayerShell({
           {modules.map((mod) => (
             <div key={mod.id} className={styles.navGroup}>
               <div className={styles.moduleHeading}>
-                <span>0{mod.position}</span>
+                <span>{String(mod.position).padStart(2, '0')}</span>
                 {mod.title}
               </div>
 
@@ -162,6 +172,7 @@ export function CoursePlayerShell({
                   <Link
                     key={lesson.id}
                     href={href}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`${styles.navItem} ${
                       isActive ? styles.active : ''
                     }`}
@@ -193,6 +204,7 @@ export function CoursePlayerShell({
                   <Link
                     key={quiz.id}
                     href={href}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`${styles.navItem} ${styles.quizItem} ${
                       isActive ? styles.active : ''
                     }`}

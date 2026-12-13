@@ -46,7 +46,7 @@ export function PaymentMethodsList({
           <div key={`${method.name}-${i}`} className={styles.methodRow}>
             <div className={styles.methodInfo}>
               <strong className={styles.methodName}>
-                <span>0{i + 1}</span>
+                <span>{String(i + 1).padStart(2, '0')}</span>
                 {method.name}
               </strong>
               <p className={styles.methodDetails}>{method.details}</p>

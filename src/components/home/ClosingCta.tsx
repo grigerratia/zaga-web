@@ -121,7 +121,8 @@ export function ClosingCta({ whatsapp }: { whatsapp: string }) {
     }
   });
 
-  const whatsappHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
+  const cleanWa = whatsapp.replace(/\D/g, '') || '584120837354';
+  const whatsappHref = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
     'Hola ZAGA Estudio Creativo, vengo desde la web y me gustaría conversar sobre mi marca.'
   )}`;
 
@@ -244,13 +245,17 @@ export function ClosingCta({ whatsapp }: { whatsapp: string }) {
                   Siguiente paso
                 </motion.span>
 
-                <h2 className={styles.title}>
+                <h2 className={styles.title} aria-label="Hablemos de tu marca.">
                   {TITLE_LINES.map((line, lineIdx) => {
                     const chars = Array.from(line);
                     const isLastLine = lineIdx === TITLE_LINES.length - 1;
 
                     return (
-                      <span key={line} className={styles.titleLine}>
+                      <span
+                        key={line}
+                        className={styles.titleLine}
+                        aria-hidden="true"
+                      >
                         {chars.map((char, charIdx) => {
                           const isAccent =
                             isLastLine && charIdx === chars.length - 1;

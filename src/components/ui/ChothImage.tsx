@@ -142,7 +142,9 @@ export function ClothImage({
 }: ClothImageProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [webglReady, setWebglReady] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
 
   const initialDir = presetToVector(angleMode);
   const simRef = useRef({
@@ -158,7 +160,32 @@ export function ClothImage({
     hasPointer: false,
   });
 
+  // Diferir la creación del contexto WebGL hasta acercarse al viewport (evita agotar contextos GPU)
   useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const preIo = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setNearViewport(true);
+          preIo.disconnect();
+        }
+      },
+      { rootMargin: '280px 0px' }
+    );
+    preIo.observe(wrap);
+    return () => preIo.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearViewport) return;
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    // En modo reduced-motion el fallback <img> ya se ve idéntico (amplitud 0) sin gastar WebGL ni RAF
+    if (reducedMotion) return;
+
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
@@ -173,14 +200,27 @@ export function ClothImage({
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    if (!vs || !fs) return;
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return;
+    }
 
     const program = gl.createProgram();
-    if (!program) return;
+    if (!program) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
 
     gl.useProgram(program);
 
@@ -247,16 +287,18 @@ export function ClothImage({
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
+    // Uniforms estáticos subidos una sola vez
+    gl.uniform1f(uFreq, frequency);
+    gl.uniform1i(uTexture, 0);
+    gl.clearColor(0, 0, 0, 0);
+
     let destroyed = false;
     let textureLoaded = false;
-    let inViewport = true;
-    let imageAspect = 1.6;
-    let planeAspect = 1.6;
-    let normRadius = 0.04;
+    let inViewport = false;
     let rafId = 0;
 
     function resize() {
-      if (!canvas || !wrap || !gl) return;
+      if (!canvas || !wrap || !gl || destroyed) return;
       const canvasRect = canvas.getBoundingClientRect();
       const wrapRect = wrap.getBoundingClientRect();
       if (canvasRect.width <= 0 || canvasRect.height <= 0) return;
@@ -264,40 +306,84 @@ export function ClothImage({
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(canvasRect.width * dpr);
       canvas.height = Math.round(canvasRect.height * dpr);
-      planeAspect = wrapRect.width / Math.max(wrapRect.height, 1);
-      normRadius = Math.min(
+      const planeAspect = wrapRect.width / Math.max(wrapRect.height, 1);
+      const normRadius = Math.min(
         borderRadius / Math.max(wrapRect.height, 1),
         Math.min(planeAspect, 1) * 0.45
       );
       gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1f(uPlaneAspect, planeAspect);
+      gl.uniform1f(uRadius, normRadius);
     }
 
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
+    function uploadTexture(sourceImg: HTMLImageElement) {
       if (destroyed || !gl) return;
-      imageAspect = img.naturalWidth / Math.max(img.naturalHeight, 1);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      textureLoaded = true;
-      setWebglReady(true);
-    };
-    img.src = src;
+      try {
+        const imageAspect =
+          sourceImg.naturalWidth / Math.max(sourceImg.naturalHeight, 1);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          sourceImg
+        );
+        gl.uniform1f(uImageAspect, imageAspect);
+        textureLoaded = true;
+        setWebglReady(true);
+      } catch {
+        // Si el origen de la imagen no permite CORS, mantenemos el fallback <img> limpio
+        setWebglReady(false);
+      }
+    }
 
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    // Reutilizar el <img> ya montado con crossOrigin="anonymous" (evita descargar la foto 2 veces)
+    const domImg = imgRef.current;
+    let detachedImg: HTMLImageElement | null = null;
+    const onDomLoad = () => {
+      if (domImg) uploadTexture(domImg);
+    };
+
+    if (domImg && domImg.complete && domImg.naturalWidth > 0) {
+      uploadTexture(domImg);
+    } else if (domImg) {
+      domImg.addEventListener('load', onDomLoad, { once: true });
+    } else {
+      detachedImg = new Image();
+      detachedImg.crossOrigin = 'anonymous';
+      detachedImg.onload = () => {
+        if (detachedImg) uploadTexture(detachedImg);
+      };
+      detachedImg.src = src;
+    }
 
     let elapsed = 0;
     let lastTs = performance.now();
 
+    function startLoop() {
+      if (destroyed || rafId !== 0 || document.hidden) return;
+      lastTs = performance.now();
+      rafId = window.requestAnimationFrame(render);
+    }
+
+    function stopLoop() {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
     function render(ts: number) {
-      if (destroyed || !gl) return;
+      rafId = 0;
+      if (destroyed || !gl || !inViewport || document.hidden) return;
+
       const dt = Math.min((ts - lastTs) / 1000, 0.05);
       lastTs = ts;
 
@@ -319,24 +405,17 @@ export function ClothImage({
         sim.dirY /= len;
 
         sim.amp += (sim.targetAmp - sim.amp) * lerp;
-        elapsed += reducedMotion ? 0 : dt;
+        elapsed += dt;
 
-        gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
-
         gl.uniform1f(uTime, elapsed);
         gl.uniform2f(uDir, sim.dirX, sim.dirY);
-        gl.uniform1f(uAmp, reducedMotion ? 0 : sim.amp);
-        gl.uniform1f(uFreq, frequency);
-        gl.uniform1f(uPlaneAspect, planeAspect);
-        gl.uniform1f(uImageAspect, imageAspect);
-        gl.uniform1f(uRadius, normRadius);
-        gl.uniform1i(uTexture, 0);
+        gl.uniform1f(uAmp, sim.amp);
 
         gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       }
 
-      if (inViewport) {
+      if (inViewport && !document.hidden) {
         rafId = window.requestAnimationFrame(render);
       }
     }
@@ -344,26 +423,31 @@ export function ClothImage({
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries[0]?.isIntersecting ?? false;
-        if (visible && !inViewport) {
-          inViewport = true;
-          lastTs = performance.now();
-          rafId = window.requestAnimationFrame(render);
-        } else if (!visible) {
-          inViewport = false;
-          window.cancelAnimationFrame(rafId);
+        inViewport = visible;
+        if (visible) {
+          startLoop();
+        } else {
+          stopLoop();
         }
       },
       { threshold: 0.01 }
     );
     io.observe(wrap);
 
-    rafId = window.requestAnimationFrame(render);
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else if (inViewport) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       destroyed = true;
-      window.cancelAnimationFrame(rafId);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (domImg) domImg.removeEventListener('load', onDomLoad);
+      if (detachedImg) detachedImg.onload = null;
       gl.deleteTexture(texture);
       gl.deleteBuffer(posBuf);
       gl.deleteBuffer(uvBuf);
@@ -371,8 +455,9 @@ export function ClothImage({
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [src, angleMode, baseAmplitude, frequency, borderRadius]);
+  }, [nearViewport, src, angleMode, baseAmplitude, frequency, borderRadius]);
 
   function handlePointerEnter(e: React.PointerEvent<HTMLDivElement>) {
     if (angleMode !== 'interactive') return;
@@ -422,8 +507,11 @@ export function ClothImage({
       onPointerLeave={handlePointerLeave}
     >
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
+        crossOrigin="anonymous"
+        decoding="async"
         className={styles.fallbackImg}
         style={{
           opacity: webglReady ? 0 : 1,

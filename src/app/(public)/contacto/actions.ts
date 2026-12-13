@@ -1,7 +1,8 @@
 'use server';
 
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
-import { createClient as createServerClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { sendContactLeadNotification } from '@/lib/email/resend';
+import { checkRateLimit, verifyTurnstileToken } from '@/lib/security';
 
 export interface ContactFormResult {
   ok: boolean;
@@ -29,12 +30,17 @@ export async function submitContactLeadAction(
     };
   }
 
-  const fullName = String(formData.get('full_name') ?? '').trim();
-  const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const phone = String(formData.get('phone') ?? '').trim();
+  const fullName = String(formData.get('full_name') ?? '').trim().slice(0, 120);
+  const email = String(formData.get('email') ?? '')
+    .trim()
+    .toLowerCase()
+    .slice(0, 160);
+  const phone = String(formData.get('phone') ?? '').trim().slice(0, 30);
   const serviceInterest =
-    String(formData.get('service_interest') ?? '').trim() || 'Consulta general';
-  const message = String(formData.get('message') ?? '').trim();
+    String(formData.get('service_interest') ?? '').trim().slice(0, 120) ||
+    'Consulta general';
+  const message = String(formData.get('message') ?? '').trim().slice(0, 3000);
+  const turnstileToken = String(formData.get('turnstile_token') ?? '').trim();
 
   if (fullName.length < 2) {
     return { ok: false, error: 'Escribe tu nombre completo.' };
@@ -51,18 +57,24 @@ export async function submitContactLeadAction(
     };
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!checkRateLimit(`contact:${email}`, 5, 10 * 60_000)) {
+    return {
+      ok: false,
+      error: 'Recibimos varios mensajes recientes desde este correo. Intenta de nuevo en unos minutos.',
+    };
+  }
 
-  // En servidor usamos Service Role si está configurada para evitar bloqueos de RLS
-  const supabase =
-    supabaseUrl && serviceRoleKey
-      ? createSupabaseClient(supabaseUrl, serviceRoleKey, {
-          auth: { persistSession: false },
-        })
-      : await createServerClient();
+  const humanOk = await verifyTurnstileToken(turnstileToken || undefined);
+  if (!humanOk) {
+    return {
+      ok: false,
+      error: 'Completa la verificación de seguridad anti-spam antes de enviar.',
+    };
+  }
 
-  const { error } = await supabase.from('contact_leads').insert({
+  const admin = createAdminClient();
+
+  const { error } = await admin.from('contact_leads').insert({
     full_name: fullName,
     email,
     phone: phone.length > 0 ? phone : null,
@@ -73,15 +85,30 @@ export async function submitContactLeadAction(
 
   if (error) {
     console.error('[contact_leads insert error]:', error);
-    const devDetail =
-      process.env.NODE_ENV === 'development'
-        ? ` (${error.code ?? 'ERR'}: ${error.message})`
-        : '';
-
     return {
       ok: false,
-      error: `No pudimos registrar tu mensaje en este momento${devDetail}.`,
+      error: 'No pudimos registrar tu mensaje en este momento. Intenta de nuevo.',
     };
+  }
+
+  // Notificar al equipo por correo (no bloquea el éxito del formulario)
+  try {
+    const { data: settings } = await admin
+      .from('site_settings')
+      .select('contact_email')
+      .eq('id', 1)
+      .maybeSingle();
+
+    await sendContactLeadNotification({
+      fullName,
+      email,
+      phone: phone.length > 0 ? phone : null,
+      serviceInterest,
+      message,
+      adminEmail: settings?.contact_email ?? 'hola@zagaestudio.com',
+    });
+  } catch (mailErr) {
+    console.warn('Aviso Resend en contacto:', mailErr);
   }
 
   return {

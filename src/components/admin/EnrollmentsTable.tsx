@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -59,23 +59,46 @@ export function EnrollmentsTable({
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [courseFilter, setCourseFilter] = useState<string>('all');
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [lastAccessLink, setLastAccessLink] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [feedback, setFeedback] = useState<{
     type: 'ok' | 'err';
     text: string;
   } | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const courseOptions = useMemo(() => {
+    const titles = new Set<string>();
+    for (const row of enrollments) {
+      const c = Array.isArray(row.courses) ? row.courses[0] : row.courses;
+      if (c?.title) titles.add(c.title);
+    }
+    return Array.from(titles).sort((a, b) => a.localeCompare(b));
+  }, [enrollments]);
+
   const filtered = enrollments.filter((row) => {
+    const course = Array.isArray(row.courses) ? row.courses[0] : row.courses;
+    const courseTitle = course?.title ?? '';
     const matchStatus = statusFilter === 'all' || row.status === statusFilter;
+    const matchCourse = courseFilter === 'all' || courseTitle === courseFilter;
     const q = search.trim().toLowerCase();
-    if (!q) return matchStatus;
+    if (!q) return matchStatus && matchCourse;
     const matchText =
       row.full_name.toLowerCase().includes(q) ||
       row.email.toLowerCase().includes(q) ||
-      row.phone.toLowerCase().includes(q);
-    return matchStatus && matchText;
+      row.phone.toLowerCase().includes(q) ||
+      courseTitle.toLowerCase().includes(q);
+    return matchStatus && matchCourse && matchText;
   });
 
   async function handleStatusChange(
@@ -87,24 +110,32 @@ export function EnrollmentsTable({
     setLastAccessLink(null);
     setCopiedLink(false);
 
-    const res = await updateEnrollmentStatusAction({
-      enrollment_id: row.id,
-      status: newStatus,
-      payment_method: row.payment_method ?? undefined,
-      payment_reference: row.payment_reference ?? undefined,
-    });
+    try {
+      const res = await updateEnrollmentStatusAction({
+        enrollment_id: row.id,
+        status: newStatus,
+        payment_method: row.payment_method ?? undefined,
+        payment_reference: row.payment_reference ?? undefined,
+      });
 
-    setLoadingId(null);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
-    }
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
 
-    if (res.data?.accessLink) {
-      setLastAccessLink(res.data.accessLink);
+      if (res.data?.accessLink) {
+        setLastAccessLink(res.data.accessLink);
+      }
+      setFeedback({ type: 'ok', text: res.message ?? 'Estado actualizado.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al actualizar el estado.',
+      });
+    } finally {
+      setLoadingId(null);
     }
-    setFeedback({ type: 'ok', text: res.message ?? 'Estado actualizado.' });
-    router.refresh();
   }
 
   async function handleResend(row: EnrollmentRow) {
@@ -113,19 +144,27 @@ export function EnrollmentsTable({
     setLastAccessLink(null);
     setCopiedLink(false);
 
-    const res = await resendStudentAccessAction(row.id);
+    try {
+      const res = await resendStudentAccessAction(row.id);
 
-    setLoadingId(null);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
-    }
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
 
-    if (res.data?.accessLink) {
-      setLastAccessLink(res.data.accessLink);
+      if (res.data?.accessLink) {
+        setLastAccessLink(res.data.accessLink);
+      }
+      setFeedback({ type: 'ok', text: res.message ?? 'Acceso reenviado.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al reenviar el acceso.',
+      });
+    } finally {
+      setLoadingId(null);
     }
-    setFeedback({ type: 'ok', text: res.message ?? 'Acceso reenviado.' });
-    router.refresh();
   }
 
   async function handleCopyLink() {
@@ -133,7 +172,10 @@ export function EnrollmentsTable({
     try {
       await navigator.clipboard.writeText(lastAccessLink);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       // Fallback silencioso
     }
@@ -203,12 +245,37 @@ export function EnrollmentsTable({
           <Search size={15} strokeWidth={2} className={styles.controlIcon} />
           <input
             type="text"
-            placeholder="Buscar por nombre, correo o WhatsApp..."
+            placeholder="Buscar por nombre, correo, WhatsApp o curso..."
+            aria-label="Buscar inscripciones"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={styles.cleanInput}
           />
         </div>
+
+        {courseOptions.length > 1 && (
+          <div className={styles.underlineControl}>
+            <select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className={styles.cleanSelect}
+              aria-label="Filtrar inscripciones por curso"
+            >
+              <option value="all">Todos los cursos</option>
+              {courseOptions.map((cTitle) => (
+                <option key={cTitle} value={cTitle}>
+                  {cTitle}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={15}
+              strokeWidth={2}
+              className={styles.selectChevron}
+              aria-hidden="true"
+            />
+          </div>
+        )}
 
         <div className={styles.underlineControl}>
           <select

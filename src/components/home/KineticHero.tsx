@@ -62,6 +62,9 @@ export function KineticHero() {
   const trackRef = useRef<HTMLElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
   const slotRef = useRef<HTMLDivElement | null>(null);
+  const stickyRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
+  const lastClipFullRef = useRef(false);
+  const isHeroVisibleRef = useRef(true);
 
   const slotInsetsRef = useRef<InsetsPct>({
     top: 17,
@@ -91,11 +94,28 @@ export function KineticHero() {
   });
 
   useEffect(() => {
+    const track = trackRef.current;
+    let io: IntersectionObserver | null = null;
+    if (track) {
+      io = new IntersectionObserver(
+        (entries) => {
+          isHeroVisibleRef.current = entries[0]?.isIntersecting ?? false;
+        },
+        { threshold: 0.01 }
+      );
+      io.observe(track);
+    }
+
     const id = window.setInterval(() => {
+      if (!isHeroVisibleRef.current || document.hidden) return;
       setWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
       setSceneIndex((prev) => (prev + 1) % SHOWCASE_SCENES.length);
     }, 3800);
-    return () => window.clearInterval(id);
+
+    return () => {
+      window.clearInterval(id);
+      io?.disconnect();
+    };
   }, []);
 
   // Sin useSpring encima: Lenis ya entrega el scroll suavizado sin retraso extra
@@ -112,10 +132,14 @@ export function KineticHero() {
       const inv = 1 - eased;
 
       if (inv <= 0.001) {
-        portalClip.set('inset(0% 0% 0% 0%)');
+        if (!lastClipFullRef.current) {
+          lastClipFullRef.current = true;
+          portalClip.set('inset(0% 0% 0% 0%)');
+        }
         return;
       }
 
+      lastClipFullRef.current = false;
       const { top, right, bottom, left } = slotInsetsRef.current;
       portalClip.set(
         `inset(${(top * inv).toFixed(2)}% ${(right * inv).toFixed(2)}% ${(bottom * inv).toFixed(2)}% ${(left * inv).toFixed(2)}%)`
@@ -134,6 +158,13 @@ export function KineticHero() {
       const pRect = slot.getBoundingClientRect();
       if (sRect.width <= 0 || sRect.height <= 0) return;
 
+      stickyRectRef.current = {
+        left: sRect.left,
+        top: sRect.top,
+        width: sRect.width,
+        height: sRect.height,
+      };
+
       slotInsetsRef.current = {
         top: clamp01((pRect.top - sRect.top) / sRect.height) * 100,
         right: clamp01((sRect.right - pRect.right) / sRect.width) * 100,
@@ -144,19 +175,20 @@ export function KineticHero() {
       orbX.set(sRect.width * 0.72);
       orbY.set(sRect.height * 0.36);
 
-      updatePortalClip(scrollYProgress.get());
+      const initialV = scrollYProgress.get();
+      updatePortalClip(initialV);
+      setIsLightExit(initialV > 0.94);
+      setPortalInteractive(initialV > 0.32 && initialV < 0.56);
     }
 
     const rafId = window.requestAnimationFrame(measureSlot);
     const ro = new ResizeObserver(measureSlot);
     if (stickyRef.current) ro.observe(stickyRef.current);
     if (slotRef.current) ro.observe(slotRef.current);
-    window.addEventListener('resize', measureSlot);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener('resize', measureSlot);
     };
   }, [scrollYProgress, updatePortalClip, orbX, orbY]);
 
@@ -171,7 +203,7 @@ export function KineticHero() {
   });
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = stickyRectRef.current ?? e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -258,7 +290,8 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
                 src={currentScene.src}
                 alt={currentScene.headline}
                 className={styles.portalImg}
-                fetchPriority="high"
+                fetchPriority={sceneIndex === 0 ? 'high' : 'auto'}
+                decoding="async"
                 initial={{ opacity: 0, scale: 1.06 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}

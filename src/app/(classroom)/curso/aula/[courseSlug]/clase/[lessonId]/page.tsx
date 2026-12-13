@@ -5,39 +5,44 @@ import {
   FolderOpen,
   VideoOff,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { requireCourseAccess } from '@/lib/auth/guards';
 import { getSignedEmbedUrl } from '@/lib/bunny/stream';
+import { isUuid } from '@/lib/security';
 import { LessonCompleteButton } from '@/components/classroom/LessonCompleteButton';
 import styles from '@/components/classroom/ClassroomContent.module.scss';
 
 export default async function LessonDetailPage({
   params,
 }: {
-  params: Promise<{ lessonId: string }>;
+  params: Promise<{ courseSlug: string; lessonId: string }>;
 }) {
-  const { lessonId } = await params;
-  const supabase = await createClient();
+  const { courseSlug, lessonId } = await params;
+  if (!isUuid(lessonId)) notFound();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user, course, isSuperadmin } =
+    await requireCourseAccess(courseSlug);
 
-  const { data: lesson } = await supabase
+  let lessonQuery = supabase
     .from('lessons')
-    .select('*, modules(title, position)')
+    .select('*, modules!inner(title, position, course_id)')
     .eq('id', lessonId)
-    .single();
+    .eq('modules.course_id', course.id);
+
+  if (!isSuperadmin) {
+    lessonQuery = lessonQuery.eq('is_published', true);
+  }
+
+  const [{ data: lesson }, { data: progress }] = await Promise.all([
+    lessonQuery.maybeSingle(),
+    supabase
+      .from('lesson_progress')
+      .select('completed')
+      .eq('user_id', user.id)
+      .eq('lesson_id', lessonId)
+      .maybeSingle(),
+  ]);
 
   if (!lesson) notFound();
-
-  const { data: progress } = user
-    ? await supabase
-        .from('lesson_progress')
-        .select('completed')
-        .eq('user_id', user.id)
-        .eq('lesson_id', lessonId)
-        .maybeSingle()
-    : { data: null };
 
   const signedVideoUrl = lesson.bunny_video_id
     ? getSignedEmbedUrl(lesson.bunny_video_id)
@@ -83,7 +88,6 @@ export default async function LessonDetailPage({
           <div className={styles.videoFrame}>
             <iframe
               src={signedVideoUrl}
-              loading="lazy"
               allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
               title={lesson.title}

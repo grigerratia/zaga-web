@@ -197,17 +197,24 @@ function ShatterChar({
     ? (h4 - 0.5) * 48
     : (h4 - 0.5) * 320;
 
-  const x = useTransform(progress, [breakStart, breakEnd], ['0vw', `${targetX.toFixed(1)}vw`]);
-  const y = useTransform(progress, [breakStart, breakEnd], ['0vh', `${targetY.toFixed(1)}vh`]);
-  const z = useTransform(progress, [breakStart, breakEnd], [0, targetZ]);
-  const scale = useTransform(progress, [breakStart, breakEnd], [BASE_HIRES_SCALE, targetScale]);
-  const rotateX = useTransform(progress, [breakStart, breakEnd], [0, targetRotX]);
-  const rotateY = useTransform(progress, [breakStart, breakEnd], [0, targetRotY]);
-  const rotateZ = useTransform(progress, [breakStart, breakEnd], [0, targetRotZ]);
+  // 1 solo useTransform compuesto en lugar de 7 individuales + color heredado del contenedor (0 repaints por carácter)
+  const transform = useTransform(progress, (p) => {
+    const t = clamp01((p - breakStart) / (breakEnd - breakStart));
+    if (t <= 0) {
+      return `scale(${BASE_HIRES_SCALE})`;
+    }
+    const tx = targetX * t;
+    const ty = targetY * t;
+    const tz = targetZ * t;
+    const sc = BASE_HIRES_SCALE + (targetScale - BASE_HIRES_SCALE) * t;
+    const rx = targetRotX * t;
+    const ry = targetRotY * t;
+    const rz = targetRotZ * t;
+    return `translate3d(${tx.toFixed(2)}vw, ${ty.toFixed(2)}vh, ${tz.toFixed(1)}px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`;
+  });
 
   // Opacidad progresiva de 1 a 0 mientras el usuario hace scroll
   const opacity = useTransform(progress, [breakStart + 0.01, breakEnd], [1, 0]);
-  const color = useTransform(progress, [0, 0.075], ['#1b1b6b', '#ffffff']);
 
   if (char === ' ') {
     return <span style={{ display: 'inline-block', width: '0.28em' }}>&nbsp;</span>;
@@ -222,15 +229,8 @@ function ShatterChar({
         <motion.span
           className={styles.stackCharHiRes}
           style={{
-            x,
-            y,
-            z,
-            scale,
-            rotateX,
-            rotateY,
-            rotateZ,
+            transform,
             opacity,
-            color,
           }}
         >
           {char}
@@ -257,40 +257,21 @@ function CrescentServiceItem({
   const [start, end] = isMobile ? item.mobileRange : item.desktopRange;
   const isLeft = item.side === 'left';
 
-  // Ángulo continuo entre -PI/2 y +PI/2 para dibujar una media luna perfecta
-  const x = useTransform(progress, (p) => {
-    if (isMobile) return '0vw';
+  const transform = useTransform(progress, (p) => {
     const t = clamp01((p - start) / (end - start));
-    const angle = (t - 0.5) * Math.PI;
-    // Curva limpia abrazando el centro: en los extremos se mete hacia el borde lateral y en el centro entra hacia el monolito
-    const curve = (1 - Math.cos(angle)) * 12;
-    const shift = isLeft ? -curve : curve;
-    return `${shift.toFixed(2)}vw`;
-  });
-
-  const y = useTransform(progress, (p) => {
-    const t = clamp01((p - start) / (end - start));
+    const arch = Math.sin(t * Math.PI);
+    const sc = 0.92 + arch * 0.08;
     if (isMobile) {
-      // Sube limpio desde +54vh hasta -54vh pasando por 0vh exacto
-      const val = (0.5 - t) * 108;
-      return `${val.toFixed(2)}vh`;
+      const valY = (0.5 - t) * 108;
+      return `translate3d(0vw, ${valY.toFixed(2)}vh, 0) scale(${sc.toFixed(3)})`;
     }
-    const angle = isLeft ? (0.5 - t) * Math.PI : (t - 0.5) * Math.PI;
-    const val = Math.sin(angle) * 52;
-    return `${val.toFixed(2)}vh`;
-  });
-
-  const rotate = useTransform(progress, (p) => {
-    if (isMobile) return 0;
-    const t = clamp01((p - start) / (end - start));
-    const angle = isLeft ? (0.5 - t) * Math.PI : (t - 0.5) * Math.PI;
-    return Number((Math.sin(angle) * 5.5).toFixed(2));
-  });
-
-  const scale = useTransform(progress, (p) => {
-    const t = clamp01((p - start) / (end - start));
-    const arch = Math.sin(t * Math.PI); // 0 en extremos, 1 en el centro
-    return Number((0.92 + arch * 0.08).toFixed(3));
+    const angleX = (t - 0.5) * Math.PI;
+    const curve = (1 - Math.cos(angleX)) * 12;
+    const shiftX = isLeft ? -curve : curve;
+    const angleY = isLeft ? (0.5 - t) * Math.PI : (t - 0.5) * Math.PI;
+    const valY = Math.sin(angleY) * 52;
+    const rot = Math.sin(angleY) * 5.5;
+    return `translate3d(${shiftX.toFixed(2)}vw, ${valY.toFixed(2)}vh, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
   });
 
   const opacity = useTransform(progress, (p) => {
@@ -300,6 +281,8 @@ function CrescentServiceItem({
     if (t > 0.76) return clamp01((1 - t) / 0.24);
     return 1;
   });
+
+  const pointerEvents = useTransform(opacity, (o) => (o > 0.08 ? 'auto' : 'none'));
 
   return (
     <div
@@ -313,7 +296,7 @@ function CrescentServiceItem({
     >
       <motion.article
         className={styles.orbitCard}
-        style={{ x, y, rotate, opacity, scale }}
+        style={{ transform, opacity, pointerEvents }}
       >
         <div className={styles.orbitInner}>
           <div>
@@ -364,6 +347,8 @@ export function ServicesShowcase() {
   const trackRef = useRef<HTMLElement | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [isDarkHud, setIsDarkHud] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const [showStack, setShowStack] = useState(true);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 960px)');
@@ -373,6 +358,17 @@ export function ServicesShowcase() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => setIsInView(entries[0]?.isIntersecting ?? false),
+      { threshold: 0.01 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ['start start', 'end end'],
@@ -380,10 +376,13 @@ export function ServicesShowcase() {
 
   const smooth = scrollYProgress;
   const darkOpacity = useTransform(smooth, [0, 0.095], [0, 1]);
+  const stackColor = useTransform(smooth, [0, 0.075], ['#1b1b6b', '#ffffff']);
 
   useMotionValueEvent(smooth, 'change', (v) => {
     const dark = v > 0.035 && v < 0.77;
     setIsDarkHud((prev) => (prev === dark ? prev : dark));
+    const stackActive = v < 0.27;
+    setShowStack((prev) => (prev === stackActive ? prev : stackActive));
   });
 
   const monolithOpacity = useTransform(
@@ -409,6 +408,7 @@ export function ServicesShowcase() {
         {/* 1. Fondo oscuro ahumado */}
         <motion.div
           className={styles.darkBackdrop}
+          data-paused={isInView ? 'false' : 'true'}
           style={{ opacity: darkOpacity }}
           aria-hidden="true"
         >
@@ -451,7 +451,12 @@ export function ServicesShowcase() {
         {/* 3. Tipografía gigante 3D nítida (supersampled) */}
         <motion.div
           className={styles.stackStage}
-          style={{ opacity: stackVisibility }}
+          style={{
+            opacity: stackVisibility,
+            color: stackColor,
+            visibility: showStack ? 'visible' : 'hidden',
+          }}
+          aria-hidden="true"
         >
           {STACK_LINES.map((line, rowIdx) => (
             <div key={line} className={styles.stackRow}>

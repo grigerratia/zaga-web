@@ -8,7 +8,7 @@ type SurfaceTone = 'dark' | 'light';
 
 function parseOpaqueLuminance(color: string): number | null {
   const match = color.match(
-    /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/
+    /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)/
   );
   if (!match) return null;
   const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
@@ -26,20 +26,31 @@ export function DeveloperCredit() {
 
   useEffect(() => {
     let rafId: number | null = null;
+    let timerId: number | null = null;
+    let lastSampleTs = 0;
+    let cachedSample = { x: 24, y: 0 };
+
+    function measureSamplePoint() {
+      const el = linkRef.current;
+      if (!el || window.innerWidth <= 1024) return;
+      const rect = el.getBoundingClientRect();
+      cachedSample = {
+        x: Math.max(4, Math.round(rect.left + rect.width / 2)),
+        y: Math.min(
+          window.innerHeight - 8,
+          Math.max(8, Math.round(rect.top + rect.height / 2))
+        ),
+      };
+    }
 
     function detectSurface() {
       rafId = null;
       const el = linkRef.current;
       if (!el || window.innerWidth <= 1024) return;
+      if (cachedSample.y === 0) measureSamplePoint();
 
-      const rect = el.getBoundingClientRect();
-      const sampleX = Math.max(4, Math.round(rect.left + rect.width / 2));
-      const sampleY = Math.min(
-        window.innerHeight - 8,
-        Math.max(8, Math.round(rect.top + rect.height / 2))
-      );
-
-      const stack = document.elementsFromPoint(sampleX, sampleY);
+      lastSampleTs = performance.now();
+      const stack = document.elementsFromPoint(cachedSample.x, cachedSample.y);
       let resolved: SurfaceTone | null = null;
 
       for (const node of stack) {
@@ -51,14 +62,12 @@ export function DeveloperCredit() {
           continue;
         }
 
-        // 1. Prioriza el color de fondo opaco real en ese punto exacto
         const lum = parseOpaqueLuminance(style.backgroundColor);
         if (lum !== null) {
           resolved = lum > 145 ? 'light' : 'dark';
           break;
         }
 
-        // 2. Si el contenedor es transparente, revisa si declara tema explícito
         const navTheme = node.getAttribute('data-nav-theme');
         if (navTheme) {
           resolved = navTheme.startsWith('light') ? 'light' : 'dark';
@@ -72,19 +81,36 @@ export function DeveloperCredit() {
     }
 
     function schedule() {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(detectSurface);
+      const elapsed = performance.now() - lastSampleTs;
+      if (elapsed >= 120) {
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(detectSurface);
+        }
+      } else if (timerId === null) {
+        timerId = window.setTimeout(() => {
+          timerId = null;
+          if (rafId === null) {
+            rafId = window.requestAnimationFrame(detectSurface);
+          }
+        }, 120 - elapsed);
       }
     }
 
-    schedule();
+    function onResize() {
+      measureSamplePoint();
+      schedule();
+    }
+
+    measureSamplePoint();
+    detectSurface();
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', onResize);
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (timerId !== null) window.clearTimeout(timerId);
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 

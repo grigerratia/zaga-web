@@ -74,6 +74,8 @@ function FooterBlurLink({
         className={styles.footerLink}
         onMouseEnter={handleEnter}
         onMouseLeave={() => setHovered(false)}
+        onFocus={handleEnter}
+        onBlur={() => setHovered(false)}
       >
         {content}
       </a>
@@ -92,11 +94,15 @@ function FooterBlurLink({
   );
 }
 
-export function Footer({ whatsapp }: { whatsapp: string }) {
+export function Footer({
+  whatsapp,
+  contactEmail = 'hola@zagaestudio.com',
+}: {
+  whatsapp: string;
+  contactEmail?: string;
+}) {
   const footerRef = useRef<HTMLElement | null>(null);
   const metricsRef = useRef({ maxScroll: 1, footerHeight: 680 });
-  const [titleRevealKey, setTitleRevealKey] = useState(0);
-  const hasRevealedRef = useRef(false);
 
   const revealProgress = useMotionValue(1);
   const { scrollY } = useScroll();
@@ -116,13 +122,6 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
       const start = Math.max(0, maxScroll - footerHeight);
       const progress = clamp01((y - start) / footerHeight);
       revealProgress.set(progress);
-
-      if (progress >= 0.16 && !hasRevealedRef.current) {
-        hasRevealedRef.current = true;
-        setTitleRevealKey((k) => k + 1);
-      } else if (progress < 0.04 && hasRevealedRef.current) {
-        hasRevealedRef.current = false;
-      }
     },
     [revealProgress]
   );
@@ -144,12 +143,10 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
     const ro = new ResizeObserver(measure);
     ro.observe(document.documentElement);
     if (footerRef.current) ro.observe(footerRef.current);
-    window.addEventListener('resize', measure);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener('resize', measure);
     };
   }, [updateProgress]);
 
@@ -158,8 +155,9 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
   });
 
   const shadeOpacity = useTransform(revealProgress, [0, 0.85], [0.65, 0]);
+  const cleanWa = whatsapp.replace(/\D/g, '') || '584120837354';
 
-  const whatsappHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
+  const whatsappHref = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
     'Hola ZAGA Estudio Creativo, vengo desde la web y quiero conversar sobre mi proyecto.'
   )}`;
 
@@ -175,7 +173,6 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
         {/* Fila superior: Titular BlurScatterText en tono sobrio + KineticButtons */}
         <div className={styles.topRow}>
           <BlurScatterText
-            key={titleRevealKey}
             as="h2"
             mode="char"
             className={styles.headline}
@@ -202,7 +199,7 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
         {/* Fila intermedia: Copyright + Enlaces en una sola línea con SplitBlurTypeText */}
         <div className={styles.midRow}>
           <div className={styles.metaCol}>
-            <span className={styles.copyright}>
+            <span className={styles.copyright} suppressHydrationWarning>
               © ZAGA {new Date().getFullYear()}
             </span>
             <span className={styles.linesHint}>
@@ -215,9 +212,9 @@ export function Footer({ whatsapp }: { whatsapp: string }) {
               <h3 className={styles.colLabel}>Consultas</h3>
               <div className={styles.contactStack}>
                 <FooterBlurLink
-                  href="mailto:hola@zagaestudio.com"
+                  href={`mailto:${contactEmail}`}
                   prefix="E."
-                  label="hola@zagaestudio.com"
+                  label={contactEmail}
                   external
                 />
                 <FooterBlurLink

@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Award, CheckCircle2, Clock, FileQuestion } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
+import { requireCourseAccess } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { isUuid } from '@/lib/security';
 import {
   QuizRunner,
   type SafeQuizQuestion,
@@ -11,39 +12,43 @@ import styles from '@/components/classroom/ClassroomContent.module.scss';
 export default async function ClassroomQuizPage({
   params,
 }: {
-  params: Promise<{ quizId: string }>;
+  params: Promise<{ courseSlug: string; quizId: string }>;
 }) {
-  const { quizId } = await params;
-  const supabase = await createClient();
+  const { courseSlug, quizId } = await params;
+  if (!isUuid(quizId)) notFound();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user, course, isSuperadmin } =
+    await requireCourseAccess(courseSlug);
 
-  const { data: quiz } = await supabase
+  let quizQuery = supabase
     .from('quizzes')
-    .select('id, title, description, passing_score')
+    .select('id, title, description, passing_score, modules!inner(course_id)')
     .eq('id', quizId)
-    .single();
+    .eq('modules.course_id', course.id);
 
-  if (!quiz) notFound();
+  if (!isSuperadmin) {
+    quizQuery = quizQuery.eq('is_published', true);
+  }
 
   const admin = createAdminClient();
-  const { data: questions } = await admin
-    .from('quiz_questions')
-    .select('id, question_type, question_text, options, position')
-    .eq('quiz_id', quizId)
-    .order('position', { ascending: true });
-
-  const { data: attempts } = user
-    ? await supabase
+  const [{ data: quiz }, { data: questions }, { data: attempts }] =
+    await Promise.all([
+      quizQuery.maybeSingle(),
+      admin
+        .from('quiz_questions')
+        .select('id, question_type, question_text, options, position')
+        .eq('quiz_id', quizId)
+        .order('position', { ascending: true }),
+      supabase
         .from('quiz_attempts')
         .select('score, passed, created_at')
         .eq('user_id', user.id)
         .eq('quiz_id', quizId)
         .order('score', { ascending: false })
-        .limit(1)
-    : { data: null };
+        .limit(1),
+    ]);
+
+  if (!quiz) notFound();
 
   const bestAttempt = attempts?.[0];
 

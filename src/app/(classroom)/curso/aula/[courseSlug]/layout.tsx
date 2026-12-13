@@ -1,5 +1,5 @@
-import { notFound, redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { notFound } from 'next/navigation';
+import { requireCourseAccess } from '@/lib/auth/guards';
 import {
   CoursePlayerShell,
   type PlayerModuleNav,
@@ -22,47 +22,27 @@ export default async function CoursePlayerLayout({
   params: Promise<{ courseSlug: string }>;
 }) {
   const { courseSlug } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user, profile, course: verifiedCourse } =
+    await requireCourseAccess(courseSlug);
 
-  if (!user) redirect(`/login?next=/curso/aula/${courseSlug}`);
-
-  const [{ data: profile }, { data: course }, { data: progressRows }] =
-    await Promise.all([
-      supabase
-        .from('profiles')
-        .select('full_name, email, role')
-        .eq('id', user.id)
-        .single(),
-      supabase
-        .from('courses')
-        .select(`
-          id,
-          slug,
-          title,
-          modules (
-            id,
-            title,
-            position,
-            lessons ( id, title, position, is_published ),
-            quizzes ( id, title, is_published )
-          )
-        `)
-        .eq('slug', courseSlug)
-        .single(),
-      supabase
-        .from('lesson_progress')
-        .select('lesson_id')
-        .eq('user_id', user.id)
-        .eq('completed', true),
-    ]);
+  const { data: course } = await supabase
+    .from('courses')
+    .select(`
+      id,
+      slug,
+      title,
+      modules (
+        id,
+        title,
+        position,
+        lessons ( id, title, position, is_published ),
+        quizzes ( id, title, is_published )
+      )
+    `)
+    .eq('id', verifiedCourse.id)
+    .single();
 
   if (!course) notFound();
-
-  const completedIds = (progressRows ?? []).map((r) => r.lesson_id);
-  const completedSet = new Set(completedIds);
 
   const sortedModules: PlayerModuleNav[] = [...(course.modules ?? [])]
     .sort((a, b) => a.position - b.position)
@@ -74,12 +54,28 @@ export default async function CoursePlayerLayout({
         .filter((l) => l.is_published)
         .sort((a, b) => a.position - b.position)
         .map((l) => ({ id: l.id, title: l.title })),
-      quizzes: (mod.quizzes ?? [])
+      quizzes: [...(mod.quizzes ?? [])]
         .filter((q) => q.is_published)
+        .sort((a, b) => a.title.localeCompare(b.title))
         .map((q) => ({ id: q.id, title: q.title })),
     }));
 
   const allLessons = sortedModules.flatMap((m) => m.lessons);
+  const allLessonIds = allLessons.map((l) => l.id);
+
+  const { data: progressRows } =
+    allLessonIds.length > 0
+      ? await supabase
+          .from('lesson_progress')
+          .select('lesson_id')
+          .eq('user_id', user.id)
+          .eq('completed', true)
+          .in('lesson_id', allLessonIds)
+      : { data: [] };
+
+  const completedIds = (progressRows ?? []).map((r) => r.lesson_id);
+  const completedSet = new Set(completedIds);
+
   const completedCount = allLessons.filter((l) => completedSet.has(l.id)).length;
   const progressPct =
     allLessons.length > 0

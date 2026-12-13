@@ -1,6 +1,17 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+function redirectWithCookies(
+  target: URL,
+  sourceResponse: NextResponse
+): NextResponse {
+  const redirectRes = NextResponse.redirect(target);
+  sourceResponse.cookies.getAll().forEach((cookie) => {
+    redirectRes.cookies.set(cookie);
+  });
+  return redirectRes;
+}
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -30,30 +41,14 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const fullPath = `${pathname}${request.nextUrl.search}`;
 
   // 1. Proteger panel Superadmin
   if (pathname.startsWith('/admin')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login?next=/admin', request.url));
-    }
-
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    if (profile?.role !== 'superadmin') {
-      return NextResponse.redirect(new URL('/', request.url));
-    }
-  }
-
-  // 2. Proteger Aula Virtual (/curso/aula)
-  if (pathname.startsWith('/curso/aula')) {
-    if (!user) {
-      return NextResponse.redirect(
-        new URL('/login?next=/curso/aula', request.url)
-      );
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', fullPath);
+      return redirectWithCookies(loginUrl, supabaseResponse);
     }
 
     const { data: profile } = await supabase
@@ -63,16 +58,73 @@ export async function proxy(request: NextRequest) {
       .single();
 
     if (profile?.role !== 'superadmin') {
-      const { data: enrollment } = await supabase
-        .from('enrollments')
-        .select('id')
-        .eq('user_id', user.id)
-        .in('status', ['paid', 'active'])
-        .limit(1)
-        .maybeSingle();
+      return redirectWithCookies(new URL('/', request.url), supabaseResponse);
+    }
+  }
 
-      if (!enrollment) {
-        return NextResponse.redirect(new URL('/curso/pago', request.url));
+  // 2. Proteger Aula Virtual (/curso/aula y /curso/aula/[courseSlug]/*)
+  if (pathname.startsWith('/curso/aula')) {
+    if (!user) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', fullPath);
+      return redirectWithCookies(loginUrl, supabaseResponse);
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (profile?.role !== 'superadmin') {
+      const segments = pathname.split('/').filter(Boolean);
+      // segments: ['curso', 'aula', '<courseSlug>?', ...]
+      const requestedSlug = segments.length >= 3 ? segments[2] : null;
+
+      if (requestedSlug) {
+        const { data: course } = await supabase
+          .from('courses')
+          .select('id')
+          .eq('slug', requestedSlug)
+          .maybeSingle();
+
+        if (!course) {
+          return redirectWithCookies(
+            new URL('/curso/aula', request.url),
+            supabaseResponse
+          );
+        }
+
+        const { data: courseEnrollment } = await supabase
+          .from('enrollments')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('course_id', course.id)
+          .in('status', ['paid', 'active'])
+          .limit(1)
+          .maybeSingle();
+
+        if (!courseEnrollment) {
+          return redirectWithCookies(
+            new URL('/curso/aula', request.url),
+            supabaseResponse
+          );
+        }
+      } else {
+        const { data: anyEnrollment } = await supabase
+          .from('enrollments')
+          .select('id')
+          .eq('user_id', user.id)
+          .in('status', ['paid', 'active'])
+          .limit(1)
+          .maybeSingle();
+
+        if (!anyEnrollment) {
+          return redirectWithCookies(
+            new URL('/curso', request.url),
+            supabaseResponse
+          );
+        }
       }
     }
   }

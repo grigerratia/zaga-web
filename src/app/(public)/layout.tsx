@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
+import { getPublicSiteSettings } from '@/lib/courses/queries';
+import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
 import { ScrollProgress } from '@/components/layout/ScrollProgress';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -10,25 +11,17 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('whatsapp_number')
-    .eq('id', 1)
-    .maybeSingle();
-
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
+  const { whatsapp, contactEmail } = await getPublicSiteSettings();
 
   return (
-    <div className="zaga-public">
-      <ScrollProgress />
-      <Navbar />
-      {children}
-      <Footer whatsapp={whatsapp} />
-      <WhatsAppFloat phone={whatsapp} />
-    </div>
+    <SmoothScrollProvider>
+      <div className="zaga-public">
+        <ScrollProgress />
+        <Navbar />
+        {children}
+        <Footer whatsapp={whatsapp} contactEmail={contactEmail} />
+        <WhatsAppFloat phone={whatsapp} />
+      </div>
+    </SmoothScrollProvider>
   );
 }

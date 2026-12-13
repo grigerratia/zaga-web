@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { requireCourseAccess } from '@/lib/auth/guards';
 import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/classroom/ClassroomShell.module.scss';
 
@@ -9,35 +9,23 @@ export default async function CourseIndexPage({
   params: Promise<{ courseSlug: string }>;
 }) {
   const { courseSlug } = await params;
-  const supabase = await createClient();
+  const { supabase, user, course: verifiedCourse } =
+    await requireCourseAccess(courseSlug);
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect(`/login?next=/curso/aula/${courseSlug}`);
-
-  const [{ data: course }, { data: progressRows }] = await Promise.all([
-    supabase
-      .from('courses')
-      .select(`
+  const { data: course } = await supabase
+    .from('courses')
+    .select(`
+      id,
+      slug,
+      title,
+      modules (
         id,
-        slug,
-        title,
-        modules (
-          id,
-          position,
-          lessons ( id, position, is_published )
-        )
-      `)
-      .eq('slug', courseSlug)
-      .single(),
-    supabase
-      .from('lesson_progress')
-      .select('lesson_id')
-      .eq('user_id', user.id)
-      .eq('completed', true),
-  ]);
+        position,
+        lessons ( id, position, is_published )
+      )
+    `)
+    .eq('id', verifiedCourse.id)
+    .single();
 
   if (!course) notFound();
 
@@ -50,6 +38,14 @@ export default async function CourseIndexPage({
     );
 
   if (sortedLessons.length > 0) {
+    const lessonIds = sortedLessons.map((l) => l.id);
+    const { data: progressRows } = await supabase
+      .from('lesson_progress')
+      .select('lesson_id')
+      .eq('user_id', user.id)
+      .eq('completed', true)
+      .in('lesson_id', lessonIds);
+
     const completedSet = new Set((progressRows ?? []).map((r) => r.lesson_id));
     const nextLesson =
       sortedLessons.find((l) => !completedSet.has(l.id)) ?? sortedLessons[0];

@@ -1,15 +1,22 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Usar ÚNICAMENTE en Server Actions o Route Handlers protegidos.
+// Usar ÚNICAMENTE en Server Actions, Server Components o Route Handlers protegidos.
 export function createAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    }
-  );
+  if (typeof window !== 'undefined') {
+    throw new Error('createAdminClient solo puede ejecutarse en el servidor.');
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceKey) {
+    throw new Error('Faltan credenciales de Supabase en el servidor.');
+  }
+
+  return createClient(url, serviceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
 }

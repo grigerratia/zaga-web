@@ -17,10 +17,40 @@ import { EASE_ZAGA } from '@/components/motion/MotionPrimitives';
 import { AuthLayoutShell } from '@/components/auth/AuthLayoutShell';
 import styles from '@/components/auth/AuthShell.module.scss';
 
+function sanitizeClientRedirectPath(
+  raw: string | null,
+  fallback: string
+): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith('/') ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/\\') ||
+    trimmed.includes('\r') ||
+    trimmed.includes('\n')
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+const URL_ERROR_MESSAGES: Record<string, string> = {
+  'enlace-expirado':
+    'El enlace de acceso ha expirado o ya fue utilizado. Solicita uno nuevo abajo o contacta al equipo.',
+  'enlace-invalido':
+    'El enlace de verificación no es válido. Intenta iniciar sesión o solicita un nuevo enlace.',
+};
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next');
+  const rawNext = searchParams.get('next');
+  const nextPath = rawNext ? sanitizeClientRedirectPath(rawNext, '') : null;
+  const urlErrorCode = searchParams.get('error');
+  const initialError = urlErrorCode
+    ? URL_ERROR_MESSAGES[urlErrorCode] ?? 'No pudimos validar tu enlace de acceso.'
+    : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,39 +59,47 @@ function LoginForm() {
   const [message, setMessage] = useState<{
     type: 'ok' | 'err';
     text: string;
-  } | null>(null);
+  } | null>(() => (initialError ? { type: 'err', text: initialError } : null));
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
 
-    const supabase = createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (error || !data.user) {
-      setMessage({ type: 'err', text: 'Correo o contraseña incorrectos.' });
+      if (error || !data.user) {
+        setMessage({ type: 'err', text: 'Correo o contraseña incorrectos.' });
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .single();
+
+      if (nextPath) {
+        router.push(nextPath);
+      } else if (profile?.role === 'superadmin') {
+        router.push('/admin');
+      } else {
+        router.push('/curso/aula');
+      }
+      router.refresh();
+    } catch {
+      setMessage({
+        type: 'err',
+        text: 'No pudimos conectar con el servidor. Intenta de nuevo.',
+      });
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .single();
-
-    if (nextPath) {
-      router.push(nextPath);
-    } else if (profile?.role === 'superadmin') {
-      router.push('/admin');
-    } else {
-      router.push('/curso/aula');
-    }
-    router.refresh();
   }
 
   async function handleForgotPassword() {
@@ -75,20 +113,31 @@ function LoginForm() {
     setLoading(true);
     setMessage(null);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/actualizar-clave`,
-    });
-
-    if (error) {
-      setMessage({ type: 'err', text: error.message });
-    } else {
-      setMessage({
-        type: 'ok',
-        text: 'Te enviamos un enlace a tu correo para restablecer tu contraseña.',
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?next=/actualizar-clave`,
       });
+
+      if (error) {
+        setMessage({
+          type: 'err',
+          text: 'No pudimos enviar el correo de recuperación en este momento. Intenta de nuevo en unos minutos.',
+        });
+      } else {
+        setMessage({
+          type: 'ok',
+          text: 'Si ese correo está registrado, recibirás un enlace para restablecer tu contraseña.',
+        });
+      }
+    } catch {
+      setMessage({
+        type: 'err',
+        text: 'Error de conexión al solicitar recuperación. Intenta de nuevo.',
+      });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (

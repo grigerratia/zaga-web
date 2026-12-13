@@ -1,12 +1,30 @@
 import { type EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { resolveRequestOrigin, sanitizeRedirectPath } from '@/lib/security';
+
+const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
+  'signup',
+  'invite',
+  'magiclink',
+  'recovery',
+  'email_change',
+  'email',
+]);
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = resolveRequestOrigin(request);
   const token_hash = searchParams.get('token_hash');
-  const type = searchParams.get('type') as EmailOtpType | null;
-  const next = searchParams.get('next') ?? '/actualizar-clave';
+  const rawType = searchParams.get('type');
+  const type =
+    rawType && ALLOWED_OTP_TYPES.has(rawType as EmailOtpType)
+      ? (rawType as EmailOtpType)
+      : null;
+  const next = sanitizeRedirectPath(
+    searchParams.get('next'),
+    '/actualizar-clave'
+  );
 
   if (token_hash && type) {
     const supabase = await createClient();
@@ -16,9 +34,9 @@ export async function GET(request: Request) {
     });
 
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(new URL(next, origin));
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=enlace-expirado`);
+  return NextResponse.redirect(new URL('/login?error=enlace-expirado', origin));
 }

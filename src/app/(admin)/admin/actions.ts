@@ -4,10 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { requireSuperadmin } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { deleteBunnyVideo } from '@/lib/bunny/stream';
-import { sendClassroomAccessEmail } from '@/lib/email/resend';
+import {
+  sendClassroomAccessEmail,
+  sendCourseUnlockedEmail,
+} from '@/lib/email/resend';
+import { getSafeSiteUrl, isUuid } from '@/lib/security';
 import {
   courseSchema,
   enrollmentStatusSchema,
+  leadStatusSchema,
   lessonSchema,
   moduleSchema,
   quizQuestionSchema,
@@ -39,14 +44,16 @@ export async function upsertCourseAction(
     };
 
     const query = id
-      ? supabase.from('courses').update(payload).eq('id', id).select('id').single()
-      : supabase.from('courses').insert(payload).select('id').single();
+      ? supabase.from('courses').update(payload).eq('id', id).select('id, slug').single()
+      : supabase.from('courses').insert(payload).select('id, slug').single();
 
     const { data, error } = await query;
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/cursos');
     revalidatePath('/curso');
+    revalidatePath(`/curso/${data.slug}`);
+    revalidatePath('/curso/aula', 'layout');
     revalidatePath('/');
     return { ok: true, data: { id: data.id }, message: 'Curso guardado correctamente.' };
   } catch (err) {
@@ -69,7 +76,9 @@ export async function createModuleAction(input: unknown): Promise<ActionResult> 
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/cursos');
-    revalidatePath('/curso');
+    revalidatePath('/curso', 'layout');
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
     return { ok: true, message: 'Módulo creado.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -79,23 +88,31 @@ export async function createModuleAction(input: unknown): Promise<ActionResult> 
 export async function deleteModuleAction(moduleId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
+    if (!isUuid(moduleId)) {
+      return { ok: false, error: 'Módulo inválido.' };
+    }
 
-    // Borrar videos asociados en Bunny para no acumular costo de almacenamiento
+    // Obtener IDs de video antes de eliminar en BD, pero borrar en Bunny SOLO tras éxito en BD
     const { data: lessons } = await supabase
       .from('lessons')
       .select('bunny_video_id')
       .eq('module_id', moduleId);
 
-    for (const lesson of lessons ?? []) {
-      if (lesson.bunny_video_id) {
-        await deleteBunnyVideo(lesson.bunny_video_id).catch(() => null);
-      }
-    }
-
     const { error } = await supabase.from('modules').delete().eq('id', moduleId);
     if (error) return { ok: false, error: error.message };
 
+    const videoIds = (lessons ?? [])
+      .map((l) => l.bunny_video_id)
+      .filter((vid): vid is string => Boolean(vid && isUuid(vid)));
+
+    if (videoIds.length > 0) {
+      await Promise.allSettled(videoIds.map((vid) => deleteBunnyVideo(vid)));
+    }
+
     revalidatePath('/admin/cursos');
+    revalidatePath('/curso', 'layout');
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
     return { ok: true, message: 'Módulo eliminado.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -115,8 +132,8 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
 
     const { id, ...rest } = parsed.data;
     const newVideoId = rest.bunny_video_id || null;
+    let oldVideoId: string | null = null;
 
-    // Si se está editando y se cambió el video, borrar el anterior en Bunny
     if (id) {
       const { data: prev } = await supabase
         .from('lessons')
@@ -125,7 +142,7 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
         .single();
 
       if (prev?.bunny_video_id && prev.bunny_video_id !== newVideoId) {
-        await deleteBunnyVideo(prev.bunny_video_id).catch(() => null);
+        oldVideoId = prev.bunny_video_id;
       }
     }
 
@@ -143,6 +160,11 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
 
     if (error) return { ok: false, error: error.message };
 
+    // Borrar el video anterior en Bunny únicamente después de confirmar el guardado en BD
+    if (oldVideoId && isUuid(oldVideoId)) {
+      await deleteBunnyVideo(oldVideoId).catch(() => null);
+    }
+
     revalidatePath('/admin/cursos');
     revalidatePath('/curso/aula', 'layout');
     return { ok: true, message: 'Clase guardada.' };
@@ -152,7 +174,7 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
 }
 
 export async function cleanupBunnyVideoAction(videoId: string): Promise<void> {
-  if (!videoId) return;
+  if (!videoId || !isUuid(videoId)) return;
   try {
     await requireSuperadmin();
     await deleteBunnyVideo(videoId);
@@ -164,6 +186,9 @@ export async function cleanupBunnyVideoAction(videoId: string): Promise<void> {
 export async function deleteLessonAction(lessonId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
+    if (!isUuid(lessonId)) {
+      return { ok: false, error: 'Clase inválida.' };
+    }
 
     const { data: existing } = await supabase
       .from('lessons')
@@ -171,15 +196,15 @@ export async function deleteLessonAction(lessonId: string): Promise<ActionResult
       .eq('id', lessonId)
       .single();
 
-    if (existing?.bunny_video_id) {
-      await deleteBunnyVideo(existing.bunny_video_id).catch(() => null);
-    }
-
     const { error } = await supabase.from('lessons').delete().eq('id', lessonId);
     if (error) return { ok: false, error: error.message };
 
+    if (existing?.bunny_video_id && isUuid(existing.bunny_video_id)) {
+      await deleteBunnyVideo(existing.bunny_video_id).catch(() => null);
+    }
+
     revalidatePath('/admin/cursos');
-    revalidatePath('/curso/aula');
+    revalidatePath('/curso/aula', 'layout');
     return { ok: true, message: 'Clase eliminada.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -218,6 +243,10 @@ export async function createQuizAction(
 export async function deleteQuizAction(quizId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
+    if (!isUuid(quizId)) {
+      return { ok: false, error: 'Prueba inválida.' };
+    }
+
     const { error } = await supabase.from('quizzes').delete().eq('id', quizId);
     if (error) return { ok: false, error: error.message };
 
@@ -268,6 +297,7 @@ export async function addQuizQuestionAction(input: unknown): Promise<ActionResul
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
     return { ok: true, message: 'Pregunta agregada.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -277,10 +307,15 @@ export async function addQuizQuestionAction(input: unknown): Promise<ActionResul
 export async function deleteQuizQuestionAction(questionId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
+    if (!isUuid(questionId)) {
+      return { ok: false, error: 'Pregunta inválida.' };
+    }
+
     const { error } = await supabase.from('quiz_questions').delete().eq('id', questionId);
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
     return { ok: true, message: 'Pregunta eliminada.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -290,19 +325,18 @@ export async function deleteQuizQuestionAction(questionId: string): Promise<Acti
 // ============================================================
 // 5. ALUMNOS: CAMBIO DE ESTADO + ENVÍO / REENVÍO DE ACCESO
 // ============================================================
-async function provisionAndSendAccess(enrollmentId: string): Promise<{
-  ok: true;
-  accessLink: string;
-  email: string;
-} | {
-  ok: false;
-  error: string;
-}> {
+async function provisionAndSendAccess(
+  enrollmentId: string,
+  options: { forcePasswordLink?: boolean } = {}
+): Promise<
+  | { ok: true; accessLink?: string; email: string; existingAccount: boolean }
+  | { ok: false; error: string }
+> {
   const admin = createAdminClient();
 
   const { data: enrollment, error: fetchError } = await admin
     .from('enrollments')
-    .select('*, courses(title)')
+    .select('*, courses(title, slug)')
     .eq('id', enrollmentId)
     .single();
 
@@ -311,17 +345,20 @@ async function provisionAndSendAccess(enrollmentId: string): Promise<{
   }
 
   let linkedUserId: string | null = enrollment.user_id;
+  let existingAccount = Boolean(linkedUserId);
 
-  // 1. Vincular o crear cuenta en Supabase Auth
+  // 1. Vincular cuenta existente o crear cuenta nueva en Supabase Auth
   if (!linkedUserId) {
     const { data: existingProfile } = await admin
       .from('profiles')
       .select('id')
-      .eq('email', enrollment.email)
+      .ilike('email', enrollment.email)
+      .limit(1)
       .maybeSingle();
 
     if (existingProfile) {
       linkedUserId = existingProfile.id;
+      existingAccount = true;
     } else {
       const { data: created, error: createUserError } =
         await admin.auth.admin.createUser({
@@ -333,10 +370,11 @@ async function provisionAndSendAccess(enrollmentId: string): Promise<{
       if (createUserError || !created.user) {
         return {
           ok: false,
-          error: `Error creando cuenta del alumno: ${createUserError?.message}`,
+          error: `Error creando cuenta del alumno: ${createUserError?.message ?? 'Error desconocido'}`,
         };
       }
       linkedUserId = created.user.id;
+      existingAccount = false;
     }
 
     await admin
@@ -345,8 +383,36 @@ async function provisionAndSendAccess(enrollmentId: string): Promise<{
       .eq('id', enrollmentId);
   }
 
-  // 2. Generar enlace seguro basado en token_hash (compatible con SSR)
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const course = Array.isArray(enrollment.courses)
+    ? enrollment.courses[0]
+    : enrollment.courses;
+  const courseTitle = course?.title ?? 'Curso ZAGA';
+  const courseSlug = course?.slug;
+  const siteUrl = getSafeSiteUrl();
+
+  // Si el alumno YA tenía cuenta previa (ej. compró un 2.º curso) y no se forzó recuperación,
+  // notificamos el desbloqueo directo sin forzarle cambio de contraseña.
+  if (existingAccount && !options.forcePasswordLink) {
+    const courseUrl = courseSlug
+      ? `${siteUrl}/curso/aula/${courseSlug}`
+      : `${siteUrl}/curso/aula`;
+
+    await sendCourseUnlockedEmail({
+      to: enrollment.email,
+      fullName: enrollment.full_name,
+      courseTitle,
+      courseUrl,
+    });
+
+    await admin
+      .from('enrollments')
+      .update({ activated_at: new Date().toISOString() })
+      .eq('id', enrollmentId);
+
+    return { ok: true, email: enrollment.email, existingAccount: true };
+  }
+
+  // 2. Cuenta nueva o reenvío manual: generar enlace seguro basado en token_hash
   const { data: linkData, error: linkError } =
     await admin.auth.admin.generateLink({
       type: 'recovery',
@@ -365,15 +431,11 @@ async function provisionAndSendAccess(enrollmentId: string): Promise<{
     tokenHash
   )}&type=recovery&next=/actualizar-clave`;
 
-  const course = Array.isArray(enrollment.courses)
-    ? enrollment.courses[0]
-    : enrollment.courses;
-
   // 3. Enviar correo ANTES de marcar activated_at
   await sendClassroomAccessEmail({
     to: enrollment.email,
     fullName: enrollment.full_name,
-    courseTitle: course?.title ?? 'Gestión de redes sociales con IA',
+    courseTitle,
     accessLink,
   });
 
@@ -383,7 +445,7 @@ async function provisionAndSendAccess(enrollmentId: string): Promise<{
     .update({ activated_at: new Date().toISOString() })
     .eq('id', enrollmentId);
 
-  return { ok: true, accessLink, email: enrollment.email };
+  return { ok: true, accessLink, email: enrollment.email, existingAccount };
 }
 
 export async function updateEnrollmentStatusAction(
@@ -405,13 +467,16 @@ export async function updateEnrollmentStatusAction(
 
     const { data: current, error: fetchErr } = await admin
       .from('enrollments')
-      .select('id, activated_at, payment_method, payment_reference, notes')
+      .select('id, status, activated_at, payment_method, payment_reference, notes')
       .eq('id', enrollment_id)
       .single();
 
     if (fetchErr || !current) {
       return { ok: false, error: 'Inscripción no encontrada.' };
     }
+
+    const shouldProvision =
+      (status === 'paid' || status === 'active') && !current.activated_at;
 
     // Actualizar estado y metadatos de pago
     const { error: updateError } = await admin
@@ -426,22 +491,30 @@ export async function updateEnrollmentStatusAction(
 
     if (updateError) return { ok: false, error: updateError.message };
 
-    // Si pasa a 'paid' y aún no ha sido activado, crear cuenta y enviar correo
-    if (status === 'paid' && !current.activated_at) {
+    if (shouldProvision) {
       const accessRes = await provisionAndSendAccess(enrollment_id);
       if (!accessRes.ok) {
+        // Revertir estado si el aprovisionamiento/envío falló para evitar inconsistencias
+        await admin
+          .from('enrollments')
+          .update({ status: current.status })
+          .eq('id', enrollment_id);
         return { ok: false, error: accessRes.error };
       }
 
       revalidatePath('/admin/alumnos');
+      revalidatePath('/admin');
       return {
         ok: true,
-        data: { accessLink: accessRes.accessLink },
-        message: `Pago aprobado y correo enviado a ${accessRes.email}.`,
+        data: accessRes.accessLink ? { accessLink: accessRes.accessLink } : undefined,
+        message: accessRes.existingAccount
+          ? `Curso desbloqueado en la cuenta existente de ${accessRes.email} y notificación enviada.`
+          : `Pago aprobado y correo de activación enviado a ${accessRes.email}.`,
       };
     }
 
     revalidatePath('/admin/alumnos');
+    revalidatePath('/admin');
     return { ok: true, message: 'Estado actualizado correctamente.' };
   } catch (err) {
     return {
@@ -453,16 +526,40 @@ export async function updateEnrollmentStatusAction(
 
 export async function resendStudentAccessAction(
   enrollmentId: string
-): Promise<ActionResult<{ accessLink: string }>> {
+): Promise<ActionResult<{ accessLink?: string }>> {
   try {
     await requireSuperadmin();
-    const res = await provisionAndSendAccess(enrollmentId);
+    if (!isUuid(enrollmentId)) {
+      return { ok: false, error: 'Inscripción inválida.' };
+    }
+
+    const admin = createAdminClient();
+    const { data: enrollment } = await admin
+      .from('enrollments')
+      .select('status')
+      .eq('id', enrollmentId)
+      .single();
+
+    if (
+      !enrollment ||
+      (enrollment.status !== 'paid' && enrollment.status !== 'active')
+    ) {
+      return {
+        ok: false,
+        error:
+          'Solo puedes reenviar acceso a inscripciones en estado Pagado o Activo.',
+      };
+    }
+
+    const res = await provisionAndSendAccess(enrollmentId, {
+      forcePasswordLink: true,
+    });
     if (!res.ok) return { ok: false, error: res.error };
 
     revalidatePath('/admin/alumnos');
     return {
       ok: true,
-      data: { accessLink: res.accessLink },
+      data: res.accessLink ? { accessLink: res.accessLink } : undefined,
       message: `Correo de acceso reenviado para ${res.email}.`,
     };
   } catch (err) {
@@ -492,8 +589,9 @@ export async function updateSiteSettingsAction(input: unknown): Promise<ActionRe
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/configuracion');
-    revalidatePath('/curso/pago');
+    revalidatePath('/curso', 'layout');
     revalidatePath('/contacto');
+    revalidatePath('/');
     return { ok: true, message: 'Configuración actualizada.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
@@ -506,14 +604,20 @@ export async function updateLeadStatusAction(
 ): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
+    const parsed = leadStatusSchema.safeParse({ lead_id: leadId, status });
+    if (!parsed.success) {
+      return { ok: false, error: 'Datos del contacto inválidos.' };
+    }
+
     const { error } = await supabase
       .from('contact_leads')
-      .update({ status })
-      .eq('id', leadId);
+      .update({ status: parsed.data.status })
+      .eq('id', parsed.data.lead_id);
 
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/mensajes');
+    revalidatePath('/admin');
     return { ok: true, message: 'Estado del contacto actualizado.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };

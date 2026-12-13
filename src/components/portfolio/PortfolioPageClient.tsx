@@ -175,7 +175,12 @@ function FloatingHeroCard({
           className={styles.floatCardInner}
           style={{ aspectRatio: card.aspect }}
         >
-          <img src={card.image} alt={card.alt} loading="eager" />
+          <img
+            src={card.image}
+            alt={card.alt}
+            loading={card.initialDelay === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
         </div>
       </motion.div>
     </motion.div>

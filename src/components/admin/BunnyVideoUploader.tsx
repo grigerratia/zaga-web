@@ -1,6 +1,6 @@
 'use client';
 
-import { ChangeEvent, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import * as tus from 'tus-js-client';
 import { AlertCircle, CheckCircle2, Film, Loader2 } from 'lucide-react';
 import { cleanupBunnyVideoAction } from '@/app/(admin)/admin/actions';
@@ -25,14 +25,42 @@ export function BunnyVideoUploader({
   const [videoId, setVideoId] = useState(currentVideoId ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const tempUploadedRef = useRef<string | null>(null);
+  const activeUploadRef = useRef<tus.Upload | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (activeUploadRef.current) {
+        void activeUploadRef.current.abort();
+        activeUploadRef.current = null;
+      }
+    };
+  }, []);
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
+
+    if (file.size === 0) {
+      setStatus('error');
+      setErrorMsg('El archivo de video está vacío.');
+      return;
+    }
+
+    if (activeUploadRef.current) {
+      void activeUploadRef.current.abort();
+      activeUploadRef.current = null;
+    }
 
     setStatus('uploading');
     setProgress(0);
     setErrorMsg(null);
+
+    let createdVideoId: string | null = null;
 
     try {
       const title = lessonTitle.trim() || file.name;
@@ -46,6 +74,8 @@ export function BunnyVideoUploader({
       if (!res.ok) {
         throw new Error(creds.error || 'No se pudo iniciar la subida.');
       }
+
+      createdVideoId = creds.videoId as string;
 
       const upload = new tus.Upload(file, {
         endpoint: 'https://video.bunnycdn.com/tusupload',
@@ -61,13 +91,20 @@ export function BunnyVideoUploader({
           title,
         },
         onError(err) {
+          activeUploadRef.current = null;
+          if (createdVideoId) {
+            void cleanupBunnyVideoAction(createdVideoId);
+          }
+          if (!mountedRef.current) return;
           setStatus('error');
           setErrorMsg(err.message || 'Falló la subida a Bunny Stream.');
         },
         onProgress(bytesUploaded, bytesTotal) {
-          setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
+          if (!mountedRef.current || bytesTotal <= 0) return;
+          setProgress(Math.min(100, Math.round((bytesUploaded / bytesTotal) * 100)));
         },
         async onSuccess() {
+          activeUploadRef.current = null;
           if (
             tempUploadedRef.current &&
             tempUploadedRef.current !== creds.videoId
@@ -75,6 +112,7 @@ export function BunnyVideoUploader({
             await cleanupBunnyVideoAction(tempUploadedRef.current);
           }
           tempUploadedRef.current = creds.videoId;
+          if (!mountedRef.current) return;
           setVideoId(creds.videoId);
           setStatus('done');
           setProgress(100);
@@ -82,8 +120,13 @@ export function BunnyVideoUploader({
         },
       });
 
+      activeUploadRef.current = upload;
       upload.start();
     } catch (err) {
+      if (createdVideoId) {
+        void cleanupBunnyVideoAction(createdVideoId);
+      }
+      if (!mountedRef.current) return;
       setStatus('error');
       setErrorMsg(err instanceof Error ? err.message : 'Error inesperado');
     }

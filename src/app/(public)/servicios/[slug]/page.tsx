@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicSiteSettings } from '@/lib/courses/queries';
 import {
   getNextService,
   getServiceBySlug,
@@ -35,7 +35,10 @@ export default async function ServiceDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const [{ slug }, supabase] = await Promise.all([params, createClient()]);
+  const [{ slug }, settings] = await Promise.all([
+    params,
+    getPublicSiteSettings(),
+  ]);
   const service = getServiceBySlug(slug);
 
   if (!service) {
@@ -44,23 +47,13 @@ export default async function ServiceDetailPage({
 
   const nextService = getNextService(slug);
 
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('whatsapp_number')
-    .eq('id', 1)
-    .maybeSingle();
-
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
-
   return (
     <main>
       <ServiceDetailClient
+        key={service.slug}
         service={service}
         nextService={nextService}
-        whatsapp={whatsapp}
+        whatsapp={settings.whatsapp}
       />
     </main>
   );

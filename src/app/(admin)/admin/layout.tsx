@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { requireSuperadminPage } from '@/lib/auth/guards';
 import { AdminShellClient } from '@/components/admin/AdminShellClient';
 
 function getInitials(name: string, email: string) {
@@ -15,21 +15,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, profile } = await requireSuperadminPage();
 
-  const { data: profile } = user
-    ? await supabase
-        .from('profiles')
-        .select('full_name, email, role')
-        .eq('id', user.id)
-        .single()
-    : { data: null };
-
-  const displayName = profile?.full_name?.trim() || 'Superadmin ZAGA';
-  const displayEmail = profile?.email ?? user?.email ?? '';
+  const displayName = profile.full_name?.trim() || 'Superadmin ZAGA';
+  const displayEmail = profile.email ?? user.email ?? '';
 
   return (
     <AdminShellClient

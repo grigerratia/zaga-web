@@ -24,6 +24,7 @@ import {
 } from '@/components/motion/MotionPrimitives';
 import { KineticButton } from '@/components/ui/KineticButton';
 import { SplitBlurTypeText } from '@/components/ui/SplitBlurTypeText';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { submitContactLeadAction } from '@/app/(public)/contacto/actions';
 import styles from './ContactPageClient.module.scss';
 
@@ -101,6 +102,8 @@ export function ContactPageClient({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const [hoveredService, setHoveredService] = useState<number | null>(null);
   const [serviceTriggers, setServiceTriggers] = useState<number[]>(() =>
@@ -161,6 +164,7 @@ export function ContactPageClient({
     formData.set('email', email);
     formData.set('phone', phone);
     formData.set('website', website);
+    formData.set('turnstile_token', turnstileToken);
 
     startTransition(async () => {
       const result = await submitContactLeadAction(formData);
@@ -168,6 +172,7 @@ export function ContactPageClient({
         setErrorMessage(
           result.error ?? 'No pudimos enviar tu mensaje en este momento.'
         );
+        setTurnstileResetKey((k) => k + 1);
         return;
       }
 
@@ -423,7 +428,7 @@ export function ContactPageClient({
                     placeholder="Tu cuenta de Instagram, objetivo o lo que tienes en mente..."
                     aria-label="Cuéntanos tu idea"
                     className={styles.cleanTextarea}
-                    autoFocus
+                    autoFocus={hasNavigated}
                   />
                 </div>
 
@@ -524,6 +529,12 @@ export function ContactPageClient({
                     />
                   </div>
                 </div>
+
+                <TurnstileWidget
+                  onToken={setTurnstileToken}
+                  resetKey={turnstileResetKey}
+                  theme="light"
+                />
 
                 {errorMessage && (
                   <p className={styles.errorText} role="alert">

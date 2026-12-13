@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, Loader2, Search } from 'lucide-react';
+import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
 import { updateLeadStatusAction } from '@/app/(admin)/admin/actions';
 import styles from './AdminUI.module.scss';
 
@@ -44,6 +44,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const filtered = leads.filter((lead) => {
     const matchStatus = statusFilter === 'all' || lead.status === statusFilter;
@@ -60,15 +61,32 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
 
   async function handleStatusChange(id: string, nextStatus: Lead['status']) {
     setUpdatingId(id);
-    await updateLeadStatusAction(id, nextStatus);
-    setUpdatingId(null);
-    router.refresh();
+    setErrorMsg(null);
+    try {
+      const res = await updateLeadStatusAction(id, nextStatus);
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setErrorMsg('Error de conexión al actualizar el contacto.');
+    } finally {
+      setUpdatingId(null);
+    }
   }
 
   return (
     <section className={styles.panelCard} aria-label="Listado de mensajes">
       <span className={styles.cornerTL} aria-hidden="true" />
       <span className={styles.cornerBR} aria-hidden="true" />
+
+      {errorMsg && (
+        <div className={styles.alert} role="alert" style={{ marginBottom: '1rem' }}>
+          <AlertCircle size={17} strokeWidth={2} />
+          <div className={styles.alertBody}>{errorMsg}</div>
+        </div>
+      )}
 
       <div className={styles.toolbar}>
         <div className={styles.underlineControl}>

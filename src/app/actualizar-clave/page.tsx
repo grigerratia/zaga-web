@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -17,14 +17,46 @@ export default function UpdatePasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [hasSession, setHasSession] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (!active) return;
+        const ok = Boolean(data.user);
+        setHasSession(ok);
+        if (!ok) {
+          setError(
+            'Tu enlace de activación expiró o no tienes una sesión válida. Solicita uno nuevo desde Iniciar sesión.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    if (!hasSession) {
+      setError(
+        'Tu enlace de activación expiró. Vuelve a Iniciar sesión y solicita un nuevo enlace.'
+      );
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (password !== confirm) {
@@ -33,17 +65,39 @@ export default function UpdatePasswordPage() {
     }
 
     setLoading(true);
-    const supabase = createClient();
-    const { error: updateErr } = await supabase.auth.updateUser({ password });
+    try {
+      const supabase = createClient();
+      const { data: updated, error: updateErr } = await supabase.auth.updateUser({
+        password,
+      });
 
-    if (updateErr) {
-      setError(updateErr.message);
+      if (updateErr) {
+        setError(
+          'No pudimos actualizar tu contraseña. Verifica que tu enlace siga vigente e intenta de nuevo.'
+        );
+        return;
+      }
+
+      const userId = updated.user?.id;
+      let target = '/curso/aula';
+      if (userId) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', userId)
+          .single();
+        if (profile?.role === 'superadmin') {
+          target = '/admin';
+        }
+      }
+
+      router.push(target);
+      router.refresh();
+    } catch {
+      setError('Error de conexión al guardar tu contraseña. Intenta de nuevo.');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push('/curso/aula');
-    router.refresh();
   }
 
   return (
@@ -59,7 +113,7 @@ export default function UpdatePasswordPage() {
           Asegura tu acceso<span className={styles.accentDot}>.</span>
         </h2>
         <p className={styles.formSub}>
-          Usa al menos 6 caracteres que puedas recordar con facilidad.
+          Usa al menos 8 caracteres que puedas recordar con facilidad.
         </p>
       </div>
 
@@ -90,11 +144,11 @@ export default function UpdatePasswordPage() {
               id="new-pass"
               type={showPassword ? 'text' : 'password'}
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               className={styles.cleanInput}
             />
             <button
@@ -119,7 +173,7 @@ export default function UpdatePasswordPage() {
               id="confirm-pass"
               type={showConfirm ? 'text' : 'password'}
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
@@ -139,7 +193,11 @@ export default function UpdatePasswordPage() {
           </div>
         </div>
 
-        <button type="submit" disabled={loading} className={styles.primaryBtn}>
+        <button
+          type="submit"
+          disabled={loading || checkingSession || !hasSession}
+          className={styles.primaryBtn}
+        >
           {loading ? (
             <>
               <Loader2 size={15} strokeWidth={2.2} className={styles.spinIcon} />

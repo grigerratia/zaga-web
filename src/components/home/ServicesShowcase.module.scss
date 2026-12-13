@@ -49,41 +49,53 @@
 .smokeTwo {
   position: absolute;
   border-radius: 50%;
-  filter: blur(95px);
   pointer-events: none;
   will-change: transform;
+
+  .darkBackdrop[data-paused='true'] & {
+    animation-play-state: paused;
+  }
 }
 
 .smokeOne {
-  width: 65vw;
-  height: 65vw;
-  min-width: 360px;
-  min-height: 360px;
-  top: -16%;
-  left: -14%;
+  width: 78vw;
+  height: 78vw;
+  min-width: 440px;
+  min-height: 440px;
+  top: -22%;
+  left: -20%;
   background: radial-gradient(
     circle,
-    rgba(27, 27, 107, 0.55) 0%,
-    rgba(0, 200, 240, 0.15) 45%,
-    transparent 72%
+    rgba(27, 27, 107, 0.44) 0%,
+    rgba(0, 200, 240, 0.12) 38%,
+    rgba(27, 27, 107, 0.04) 58%,
+    transparent 74%
   );
   animation: driftOne 18s ease-in-out infinite alternate;
 }
 
 .smokeTwo {
-  width: 60vw;
-  height: 60vw;
-  min-width: 340px;
-  min-height: 340px;
-  bottom: -20%;
-  right: -12%;
+  width: 74vw;
+  height: 74vw;
+  min-width: 420px;
+  min-height: 420px;
+  bottom: -26%;
+  right: -18%;
   background: radial-gradient(
     circle,
-    rgba(240, 50, 90, 0.18) 0%,
-    rgba(27, 27, 107, 0.42) 48%,
-    transparent 74%
+    rgba(240, 50, 90, 0.15) 0%,
+    rgba(27, 27, 107, 0.34) 38%,
+    rgba(27, 27, 107, 0.04) 60%,
+    transparent 76%
   );
   animation: driftTwo 22s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smokeOne,
+  .smokeTwo {
+    animation: none;
+  }
 }
 
 @keyframes driftOne {
@@ -354,7 +366,6 @@
 }
 
 .orbitCard {
-  pointer-events: auto;
   will-change: transform, opacity;
 }
 

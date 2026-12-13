@@ -23,7 +23,8 @@ export function WhatsAppFloat({ phone }: { phone: string }) {
     CONTEXT_MESSAGES[pathname] ??
     'Hola ZAGA Estudio Creativo, me gustaría conversar sobre sus servicios o el curso.';
 
-  const href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  const cleanPhone = phone.replace(/\D/g, '') || '584120837354';
+  const href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 
   return (
     <a

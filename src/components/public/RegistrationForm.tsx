@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
 import { registerStudentAction } from '@/app/(public)/curso/actions';
 import { EASE_ZAGA } from '@/components/motion/MotionPrimitives';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import styles from '@/components/course/CourseFlow.module.scss';
 
 export function RegistrationForm({ courseId }: { courseId: string }) {
@@ -19,34 +20,47 @@ export function RegistrationForm({ courseId }: { courseId: string }) {
   const [company, setCompany] = useState('');
   const [referral, setReferral] = useState('Instagram');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
 
-    const res = await registerStudentAction({
-      course_id: courseId,
-      full_name: fullName,
-      email,
-      phone,
-      country,
-      city,
-      company,
-      referral_source: referral,
-      accepted_terms: acceptedTerms,
-    });
+    try {
+      const res = await registerStudentAction({
+        course_id: courseId,
+        full_name: fullName,
+        email,
+        phone,
+        country,
+        city,
+        company,
+        referral_source: referral,
+        accepted_terms: acceptedTerms,
+        turnstile_token: turnstileToken || undefined,
+      });
 
-    if (!res.ok) {
-      setError(res.error);
+      if (!res.ok) {
+        setError(res.error);
+        setTurnstileResetKey((k) => k + 1);
+        return;
+      }
+
+      router.push(
+        `/curso/pago?e=${encodeURIComponent(res.enrollmentId)}&t=${encodeURIComponent(res.token)}`
+      );
+    } catch {
+      setError('Error de conexión al procesar tu inscripción. Intenta de nuevo.');
+      setTurnstileResetKey((k) => k + 1);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push(`/curso/pago?e=${res.enrollmentId}`);
   }
 
   return (
@@ -212,6 +226,12 @@ export function RegistrationForm({ courseId }: { courseId: string }) {
           <Link href="/privacidad">Política de privacidad</Link>.
         </span>
       </label>
+
+      <TurnstileWidget
+        onToken={setTurnstileToken}
+        resetKey={turnstileResetKey}
+        theme="light"
+      />
 
       <button type="submit" disabled={loading} className={styles.primaryBtn}>
         {loading ? (

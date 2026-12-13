@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { cancelFrame, frame, MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
 
 export function SmoothScrollProvider({
@@ -20,29 +21,22 @@ export function SmoothScrollProvider({
 
     const lenis = new Lenis({
       lerp: 0.085,
-      duration: 1.25,
       smoothWheel: true,
       wheelMultiplier: 0.95,
       touchMultiplier: 1.4,
-      prevent: (node) =>
-        Boolean(
-          node.closest(
-            '[data-lenis-prevent], .classroom-sidebar, .admin-sidebar'
-          )
-        ),
+      prevent: (node) => Boolean(node.closest('[data-lenis-prevent]')),
     });
 
     lenisRef.current = lenis;
 
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = window.requestAnimationFrame(raf);
-    }
-    rafId = window.requestAnimationFrame(raf);
+    // Sincronizado con el loop de frames de Framer Motion (elimina desfase de 1 frame en scroll)
+    const update = ({ timestamp }: { timestamp: number }) => {
+      lenis.raf(timestamp);
+    };
+    frame.update(update, true);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      cancelFrame(update);
       lenis.destroy();
       lenisRef.current = null;
     };
@@ -55,5 +49,5 @@ export function SmoothScrollProvider({
     }
   }, [pathname]);
 
-  return <>{children}</>;
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

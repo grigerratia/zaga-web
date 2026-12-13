@@ -33,9 +33,16 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
     let rafId: number | null = null;
     let prevPointer: { x: number; y: number } | null = null;
     let destroyed = false;
+    let lastTs = performance.now();
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
 
-    function drawFrame() {
+    function drawFrame(ts: number = performance.now()) {
       if (!ctx || destroyed) return;
+      const dtScale = Math.min((ts - lastTs) / 16.667, 2.5);
+      lastTs = ts;
+
       ctx.clearRect(0, 0, width, height);
       ctx.lineCap = 'round';
       ctx.strokeStyle = LINE_COLOR;
@@ -43,29 +50,28 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
 
       let keepAnimating = false;
 
+      // Agrupa todos los segmentos en un solo beginPath/stroke (1 draw call en vez de ~150)
+      ctx.beginPath();
       for (let i = 0; i < segments.length; i++) {
         const seg = segments[i];
         const segLen = seg.x2 - seg.x1;
 
-        if (seg.energy < 0.004) {
+        if (reducedMotion || seg.energy < 0.004) {
           seg.energy = 0;
-          ctx.beginPath();
           ctx.moveTo(seg.x1, seg.y);
           ctx.lineTo(seg.x2, seg.y);
-          ctx.stroke();
           continue;
         }
 
         keepAnimating = true;
-        seg.phase += 0.2 * seg.direction;
-        seg.energy *= 0.932;
+        seg.phase += 0.2 * dtScale * seg.direction;
+        seg.energy *= Math.pow(0.932, dtScale);
 
         // Onda sutil y contenida, sin cambiar grosor ni iluminar a blanco
         const maxAmp = Math.min(rowGap * 0.34, 4.4) * seg.energy;
         const cycles = Math.max(1.65, Math.min(3.4, segLen / 52));
         const steps = Math.max(24, Math.ceil(segLen / 4));
 
-        ctx.beginPath();
         for (let s = 0; s <= steps; s++) {
           const u = s / steps;
           const x = seg.x1 + segLen * u;
@@ -76,8 +82,8 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
           if (s === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.stroke();
       }
+      ctx.stroke();
 
       if (keepAnimating) {
         rafId = window.requestAnimationFrame(drawFrame);
@@ -87,7 +93,8 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
     }
 
     function ensureLoop() {
-      if (rafId === null && !destroyed) {
+      if (rafId === null && !destroyed && !reducedMotion) {
+        lastTs = performance.now();
         rafId = window.requestAnimationFrame(drawFrame);
       }
     }
@@ -219,10 +226,9 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
     }
 
     function handlePointerMove(e: PointerEvent) {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+      if (!canvas || reducedMotion) return;
+      const mx = e.offsetX;
+      const my = e.offsetY;
       const prev = prevPointer ?? { x: mx, y: my };
       const dy = my - prev.y;
       const now = performance.now();
@@ -275,7 +281,7 @@ export function ZagaLinesWordmark({ className }: { className?: string }) {
   }, []);
 
   return (
-    <div ref={wrapRef} className={className} aria-label="ZAGA">
+    <div ref={wrapRef} className={className} role="img" aria-label="ZAGA">
       <canvas
         ref={canvasRef}
         style={{ width: '100%', height: '100%', display: 'block' }}

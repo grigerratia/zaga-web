@@ -1,40 +1,55 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { requireSuperadmin } from '@/lib/auth/guards';
+import { AuthError, requireSuperadmin } from '@/lib/auth/guards';
 
 export async function POST() {
   try {
     await requireSuperadmin();
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-    const apiKey = process.env.CLOUDINARY_API_KEY;
-    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
 
     if (!cloudName || !apiKey || !apiSecret) {
       return NextResponse.json(
-        { error: 'Faltan las variables de Cloudinary en .env.local.' },
+        { error: 'Servicio de imágenes no configurado en el servidor.' },
         { status: 500 }
       );
     }
 
     const timestamp = Math.floor(Date.now() / 1000);
     const folder = 'zaga/courses';
+    const allowedFormats = 'jpg,jpeg,png,webp,avif';
 
-    // Firma SHA-1 exigida por Cloudinary (parámetros en orden alfabético)
+    // Firma SHA-1 exigida por Cloudinary (parámetros en orden alfabético estricto)
     const signature = crypto
       .createHash('sha1')
-      .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
+      .update(
+        `allowed_formats=${allowedFormats}&folder=${folder}&timestamp=${timestamp}${apiSecret}`
+      )
       .digest('hex');
 
-    return NextResponse.json({
-      cloudName,
-      apiKey,
-      timestamp,
-      folder,
-      signature,
-    });
+    return NextResponse.json(
+      {
+        cloudName,
+        apiKey,
+        timestamp,
+        folder,
+        allowedFormats,
+        signature,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'No autorizado';
-    return NextResponse.json({ error: message }, { status: 403 });
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+    return NextResponse.json(
+      { error: 'Error generando firma de imagen.' },
+      { status: 500 }
+    );
   }
 }

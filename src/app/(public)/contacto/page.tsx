@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicSiteSettings } from '@/lib/courses/queries';
 import { ContactPageClient } from '@/components/contact/ContactPageClient';
 
 export const metadata: Metadata = {
@@ -13,23 +13,15 @@ export default async function ContactoPage({
 }: {
   searchParams: Promise<{ servicio?: string }>;
 }) {
-  const [params, supabase] = await Promise.all([searchParams, createClient()]);
-
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('whatsapp_number')
-    .eq('id', 1)
-    .maybeSingle();
-
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
+  const [params, settings] = await Promise.all([
+    searchParams,
+    getPublicSiteSettings(),
+  ]);
 
   return (
     <main>
       <ContactPageClient
-        whatsapp={whatsapp}
+        whatsapp={settings.whatsapp}
         initialServiceParam={params.servicio}
       />
     </main>

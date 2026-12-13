@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   motion,
+  type MotionValue,
   useMotionValueEvent,
   useScroll,
-  useSpring,
   useTransform,
 } from 'framer-motion';
 import styles from './BrandsMarquee.module.scss';
@@ -24,6 +24,32 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+/** Aislado para que el contador no re-renderice el riel completo durante el scroll. */
+function BrandCounter({
+  progress,
+  total,
+}: {
+  progress: MotionValue<number>;
+  total: number;
+}) {
+  const [activeIndex, setActiveIndex] = useState(1);
+
+  useMotionValueEvent(progress, 'change', (v) => {
+    const t = Math.min(Math.max((v - 0.04) / 0.92, 0), 1);
+    const current = Math.min(
+      total,
+      Math.max(1, Math.round(t * (total - 1)) + 1)
+    );
+    setActiveIndex((prev) => (prev === current ? prev : current));
+  });
+
+  return (
+    <div className={styles.counter}>
+      <strong>{pad2(activeIndex)}</strong> / {pad2(total)}
+    </div>
+  );
+}
+
 export function BrandsMarquee({
   brands = DEFAULT_BRANDS,
 }: {
@@ -32,7 +58,6 @@ export function BrandsMarquee({
   const sectionRef = useRef<HTMLElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const [maxShift, setMaxShift] = useState(0);
-  const [activeIndex, setActiveIndex] = useState(1);
 
   useEffect(() => {
     function measure() {
@@ -45,12 +70,10 @@ export function BrandsMarquee({
     const rafId = window.requestAnimationFrame(measure);
     const ro = new ResizeObserver(measure);
     if (railRef.current) ro.observe(railRef.current);
-    window.addEventListener('resize', measure);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener('resize', measure);
     };
   }, [brands.length]);
 
@@ -59,24 +82,9 @@ export function BrandsMarquee({
     offset: ['start start', 'end end'],
   });
 
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 125,
-    damping: 28,
-    mass: 0.22,
-  });
-
-  // Desplaza desde la primera palabra completa (0) hasta la última completa (-maxShift)
-  const x = useTransform(smooth, [0.04, 0.96], [0, -maxShift]);
-  const progressScale = useTransform(smooth, [0.04, 0.96], [0, 1]);
-
-  useMotionValueEvent(smooth, 'change', (v) => {
-    const t = Math.min(Math.max((v - 0.04) / 0.92, 0), 1);
-    const current = Math.min(
-      brands.length,
-      Math.max(1, Math.round(t * (brands.length - 1)) + 1)
-    );
-    setActiveIndex((prev) => (prev === current ? prev : current));
-  });
+  // Sin useSpring extra: Lenis ya entrega el scroll suavizado
+  const x = useTransform(scrollYProgress, [0.04, 0.96], [0, -maxShift]);
+  const progressScale = useTransform(scrollYProgress, [0.04, 0.96], [0, 1]);
 
   return (
     <section
@@ -91,9 +99,7 @@ export function BrandsMarquee({
             <span>Ejecución medible.</span>
           </div>
 
-          <div className={styles.counter} aria-live="polite">
-            <strong>{pad2(activeIndex)}</strong> / {pad2(brands.length)}
-          </div>
+          <BrandCounter progress={scrollYProgress} total={brands.length} />
         </div>
 
         <div className={styles.viewport}>

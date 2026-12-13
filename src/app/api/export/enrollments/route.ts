@@ -1,13 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireSuperadmin } from '@/lib/auth/guards';
-
-function escapeCsv(value: unknown): string {
-  const str = String(value ?? '');
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+import { AuthError, requireSuperadmin } from '@/lib/auth/guards';
+import { escapeCsvCell } from '@/lib/security';
 
 export async function GET() {
   try {
@@ -33,7 +26,11 @@ export async function GET() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error('[export/enrollments query error]:', error);
+      return NextResponse.json(
+        { error: 'Error al consultar inscripciones.' },
+        { status: 500 }
+      );
     }
 
     const headers = [
@@ -52,10 +49,16 @@ export async function GET() {
       'Referencia',
     ];
 
+    const dateFormatter = new Intl.DateTimeFormat('es-VE', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: 'America/Caracas',
+    });
+
     const rows = (data ?? []).map((row) => {
       const course = Array.isArray(row.courses) ? row.courses[0] : row.courses;
       return [
-        new Date(row.created_at).toLocaleString('es-VE'),
+        dateFormatter.format(new Date(row.created_at)),
         row.full_name,
         row.email,
         row.phone,
@@ -69,7 +72,7 @@ export async function GET() {
         row.payment_method ?? '',
         row.payment_reference ?? '',
       ]
-        .map(escapeCsv)
+        .map(escapeCsvCell)
         .join(',');
     });
 
@@ -80,10 +83,20 @@ export async function GET() {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="alumnos-zaga.csv"',
+        'Cache-Control': 'no-store, private',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'No autorizado';
-    return NextResponse.json({ error: message }, { status: 403 });
+    if (error instanceof AuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+    return NextResponse.json(
+      { error: 'Error interno al exportar.' },
+      { status: 500 }
+    );
   }
 }

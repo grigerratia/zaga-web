@@ -1,6 +1,8 @@
+import styles from '@/components/admin/AdminUI.module.scss';
+
 export default function AdminLoading() {
   return (
-    <div className="admin-card" style={{ color: '#5c6278' }}>
+    <div className={styles.panelCard} style={{ color: '#5c6278' }}>
       Cargando sección...
     </div>
   );

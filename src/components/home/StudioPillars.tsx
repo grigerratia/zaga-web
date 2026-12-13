@@ -5,7 +5,6 @@ import {
   motion,
   type MotionValue,
   useScroll,
-  useSpring,
   useTransform,
 } from 'framer-motion';
 import { BlurScatterText } from '@/components/motion/MotionPrimitives';
@@ -140,11 +139,8 @@ export function StudioPillars() {
     offset: ['start end', 'center center'],
   });
 
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 105,
-    damping: 25,
-    mass: 0.28,
-  });
+  // Sin useSpring extra: Lenis ya suaviza el scroll sin introducir retardo adicional
+  const smooth = scrollYProgress;
 
   function handleEnter(idx: number) {
     setTriggers((prev) => prev.map((c, i) => (i === idx ? c + 1 : c)));

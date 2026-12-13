@@ -84,11 +84,13 @@ const SLAT_COUNT = 6;
     setPrevPathname(pathname);
     if (menuOpen) setMenuOpen(false);
     if (servicesExpanded) setServicesExpanded(false);
+    if (hoveredIdx !== null) setHoveredIdx(null);
   }
 
   function closeMenu() {
     setMenuOpen(false);
     setServicesExpanded(false);
+    setHoveredIdx(null);
   }
 
   // Cerrar con tecla Escape
@@ -101,49 +103,61 @@ const SLAT_COUNT = 6;
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
-  // Detección camaleónica de secciones oscuras (data-nav-theme="dark")
+  // Detección camaleónica de secciones oscuras (cachea nodos y solo refresca al mutar data-nav-theme)
   useEffect(() => {
     let raf = 0;
+    let lightLocks: Element[] = [];
+    let darkSections: Element[] = [];
+
+    function collectNodes() {
+      lightLocks = Array.from(
+        document.querySelectorAll('[data-nav-theme="light-lock"]')
+      );
+      darkSections = Array.from(
+        document.querySelectorAll('[data-nav-theme="dark"]')
+      );
+    }
 
     function detectTheme() {
+      raf = 0;
       const probeY = 40;
 
-      const lightLocks = document.querySelectorAll('[data-nav-theme="light-lock"]');
-      let lockedLight = false;
-      lightLocks.forEach((el) => {
-        const rect = el.getBoundingClientRect();
+      for (let i = 0; i < lightLocks.length; i++) {
+        const rect = lightLocks[i].getBoundingClientRect();
         if (rect.top <= probeY && rect.bottom >= probeY) {
-          lockedLight = true;
+          setIsOverDark((prev) => (prev === false ? prev : false));
+          return;
         }
-      });
-
-      if (lockedLight) {
-        setIsOverDark((prev) => (prev === false ? prev : false));
-        return;
       }
 
-      const darkSections = document.querySelectorAll('[data-nav-theme="dark"]');
       let dark = false;
-      darkSections.forEach((el) => {
-        const rect = el.getBoundingClientRect();
+      for (let i = 0; i < darkSections.length; i++) {
+        const rect = darkSections[i].getBoundingClientRect();
         if (rect.top <= probeY && rect.bottom >= probeY) {
           dark = true;
+          break;
         }
-      });
+      }
 
       setIsOverDark((prev) => (prev === dark ? prev : dark));
     }
 
     function schedule() {
-      window.cancelAnimationFrame(raf);
+      if (raf !== 0) return;
       raf = window.requestAnimationFrame(detectTheme);
     }
 
+    function onMutation() {
+      collectNodes();
+      schedule();
+    }
+
+    collectNodes();
     detectTheme();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
 
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver(onMutation);
     observer.observe(document.body, {
       attributes: true,
       subtree: true,
@@ -151,7 +165,7 @@ const SLAT_COUNT = 6;
     });
 
     return () => {
-      window.cancelAnimationFrame(raf);
+      if (raf !== 0) window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       observer.disconnect();
@@ -293,6 +307,7 @@ const SLAT_COUNT = 6;
                             <button
                               type="button"
                               className={styles.subToggle}
+                              aria-expanded={servicesExpanded}
                               aria-label="Mostrar los 4 servicios"
                               onClick={() =>
                                 setServicesExpanded((prev) => !prev)

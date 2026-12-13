@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: 'Registro recibido | ZAGA Estudio Creativo',
   description:
     'Recibimos tu solicitud de inscripción. Revisa los próximos pasos para activar tu acceso al Aula Virtual.',
+  robots: { index: false, follow: false },
 };
 
 const NEXT_STEPS = [

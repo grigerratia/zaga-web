@@ -133,6 +133,27 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+/** Permite escribir guiones mientras el usuario edita manualmente el slug. */
+function sanitizeSlugTyping(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '');
+}
+
+function isoToLocalDatetimeInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const COURSE_TOTAL_FIELDS = 7;
 
 export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
@@ -198,6 +219,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   // ---------------- PASO 4: PRUEBAS ----------------
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizPassing, setNewQuizPassing] = useState('70');
+  const [savingQuiz, setSavingQuiz] = useState(false);
   const [selectedQuizId, setSelectedQuizId] = useState('');
 
   const moduleQuizzes = currentModule?.quizzes ?? [];
@@ -229,6 +251,12 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setLaunchPrice('97');
     setLaunchDeadline('');
     setMaxSpots('');
+    setActiveModuleId('');
+    setSelectedQuizId('');
+    setNewModuleTitle('');
+    setNewQuizTitle('');
+    setLessonFlowOpen(false);
+    setQuestionFlowOpen(false);
     setFieldIndex(0);
     setMacroStep(1);
     setFeedback(null);
@@ -239,6 +267,8 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     course: WizardCourse,
     startStep: 1 | 2 | 3 | 4 = 1
   ) {
+    const safeStep =
+      startStep > 2 && (course.modules?.length ?? 0) === 0 ? 2 : startStep;
     setSelectedCourseId(course.id);
     setTitle(course.title);
     setSlug(course.slug);
@@ -247,12 +277,14 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setDescription(course.description ?? '');
     setRegularPrice(String(course.regular_price));
     setLaunchPrice(String(course.launch_price));
-    setLaunchDeadline(
-      course.launch_deadline ? course.launch_deadline.slice(0, 16) : ''
-    );
+    setLaunchDeadline(isoToLocalDatetimeInput(course.launch_deadline));
     setMaxSpots(course.max_spots ? String(course.max_spots) : '');
+    setActiveModuleId('');
+    setSelectedQuizId('');
+    setNewModuleTitle('');
+    setNewQuizTitle('');
     setFieldIndex(0);
-    setMacroStep(startStep);
+    setMacroStep(safeStep);
     setLessonFlowOpen(false);
     setQuestionFlowOpen(false);
     setFeedback(null);
@@ -272,60 +304,86 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   }
 
   async function saveCourse(goToStep2: boolean) {
+    if (savingCourse) return;
     if (!title.trim()) {
       setFeedback({ type: 'err', text: 'Escribe al menos el título del curso.' });
       setFieldIndex(0);
       return;
     }
 
+    const cleanSlug = slugify(slug || title);
+    setSlug(cleanSlug);
     setSavingCourse(true);
     setFeedback(null);
 
-    const res = await upsertCourseAction({
-      id: activeCourse?.id,
-      slug: (slug || slugify(title)).trim(),
-      title: title.trim(),
-      cover_image_url: coverUrl,
-      subtitle: subtitle.trim(),
-      description: description.trim(),
-      regular_price: Number(regularPrice || 0),
-      launch_price: Number(launchPrice || 0),
-      launch_deadline: launchDeadline || '',
-      max_spots: maxSpots ? Number(maxSpots) : null,
-      is_published: true,
-    });
+    try {
+      const deadlineIso = launchDeadline
+        ? new Date(launchDeadline).toISOString()
+        : '';
 
-    setSavingCourse(false);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+      const res = await upsertCourseAction({
+        id: activeCourse?.id,
+        slug: cleanSlug,
+        title: title.trim(),
+        cover_image_url: coverUrl,
+        subtitle: subtitle.trim(),
+        description: description.trim(),
+        regular_price: Number(regularPrice || 0),
+        launch_price: Number(launchPrice || 0),
+        launch_deadline: deadlineIso,
+        max_spots: maxSpots ? Number(maxSpots) : null,
+        is_published: activeCourse?.is_published ?? true,
+      });
+
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+
+      if (res.data?.id) setSelectedCourseId(res.data.id);
+      setFeedback({ type: 'ok', text: 'Curso guardado con éxito.' });
+      router.refresh();
+      if (goToStep2) setMacroStep(2);
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al guardar el curso. Intenta de nuevo.',
+      });
+    } finally {
+      setSavingCourse(false);
     }
-
-    if (res.data?.id) setSelectedCourseId(res.data.id);
-    setFeedback({ type: 'ok', text: 'Curso guardado con éxito.' });
-    router.refresh();
-    if (goToStep2) setMacroStep(2);
   }
 
   async function handleAddModule() {
-    if (!activeCourse || !newModuleTitle.trim()) return;
+    if (savingModule || !activeCourse || !newModuleTitle.trim()) return;
     setSavingModule(true);
     setFeedback(null);
 
-    const res = await createModuleAction({
-      course_id: activeCourse.id,
-      title: newModuleTitle.trim(),
-      position: sortedModules.length + 1,
-    });
+    try {
+      const nextPos =
+        sortedModules.reduce((max, m) => Math.max(max, m.position), 0) + 1;
 
-    setSavingModule(false);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+      const res = await createModuleAction({
+        course_id: activeCourse.id,
+        title: newModuleTitle.trim(),
+        position: nextPos,
+      });
+
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setNewModuleTitle('');
+      setFeedback({ type: 'ok', text: 'Módulo añadido.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al añadir el módulo.',
+      });
+    } finally {
+      setSavingModule(false);
     }
-    setNewModuleTitle('');
-    setFeedback({ type: 'ok', text: 'Módulo añadido.' });
-    router.refresh();
   }
 
   function startNewLesson() {
@@ -357,6 +415,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   }
 
   async function saveLesson() {
+    if (savingLesson) return;
     if (!currentModule || !lessonTitle.trim()) {
       setFeedback({ type: 'err', text: 'Escribe el título de la clase.' });
       return;
@@ -364,55 +423,73 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setSavingLesson(true);
     setFeedback(null);
 
-    const pos = editingLessonId
-      ? currentModule.lessons.find((l) => l.id === editingLessonId)?.position ?? 1
-      : currentModule.lessons.length + 1;
+    try {
+      const pos = editingLessonId
+        ? currentModule.lessons.find((l) => l.id === editingLessonId)?.position ?? 1
+        : currentModule.lessons.reduce((max, l) => Math.max(max, l.position), 0) + 1;
 
-    const res = await upsertLessonAction({
-      id: editingLessonId ?? undefined,
-      module_id: currentModule.id,
-      title: lessonTitle.trim(),
-      description: lessonDesc.trim(),
-      bunny_video_id: lessonVideoId,
-      canva_template_url: lessonCanva.trim(),
-      notion_template_url: lessonNotion.trim(),
-      extra_resource_url: lessonExtra.trim(),
-      homework_instructions: lessonHomework.trim(),
-      position: pos,
-      is_published: true,
-    });
+      const res = await upsertLessonAction({
+        id: editingLessonId ?? undefined,
+        module_id: currentModule.id,
+        title: lessonTitle.trim(),
+        description: lessonDesc.trim(),
+        bunny_video_id: lessonVideoId,
+        canva_template_url: lessonCanva.trim(),
+        notion_template_url: lessonNotion.trim(),
+        extra_resource_url: lessonExtra.trim(),
+        homework_instructions: lessonHomework.trim(),
+        position: pos,
+        is_published: true,
+      });
 
-    setSavingLesson(false);
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+
+      setLessonFlowOpen(false);
+      setFeedback({ type: 'ok', text: 'Clase guardada correctamente.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al guardar la clase.',
+      });
+    } finally {
+      setSavingLesson(false);
     }
-
-    setLessonFlowOpen(false);
-    setFeedback({ type: 'ok', text: 'Clase guardada correctamente.' });
-    router.refresh();
   }
 
   async function handleCreateQuiz() {
-    if (!currentModule || !newQuizTitle.trim()) return;
+    if (savingQuiz || !currentModule || !newQuizTitle.trim()) return;
+    setSavingQuiz(true);
     setFeedback(null);
 
-    const res = await createQuizAction({
-      module_id: currentModule.id,
-      title: newQuizTitle.trim(),
-      passing_score: Number(newQuizPassing || 70),
-      is_published: true,
-    });
+    try {
+      const res = await createQuizAction({
+        module_id: currentModule.id,
+        title: newQuizTitle.trim(),
+        passing_score: Number(newQuizPassing || 70),
+        is_published: true,
+      });
 
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+
+      setNewQuizTitle('');
+      if (res.data?.id) setSelectedQuizId(res.data.id);
+      setFeedback({ type: 'ok', text: 'Evaluación creada.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al crear la evaluación.',
+      });
+    } finally {
+      setSavingQuiz(false);
     }
-
-    setNewQuizTitle('');
-    if (res.data?.id) setSelectedQuizId(res.data.id);
-    setFeedback({ type: 'ok', text: 'Evaluación creada.' });
-    router.refresh();
   }
 
   function startNewQuestion() {
@@ -430,72 +507,110 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   }
 
   async function saveQuestion() {
-    if (!effectiveQuiz || !qText.trim()) return;
+    if (savingQuestion || !effectiveQuiz || !qText.trim()) return;
     setSavingQuestion(true);
     setFeedback(null);
 
-    const nextPos = (effectiveQuiz.quiz_questions?.length ?? 0) + 1;
-    let payload: unknown;
+    try {
+      const nextPos =
+        (effectiveQuiz.quiz_questions ?? []).reduce(
+          (max, q) => Math.max(max, q.position),
+          0
+        ) + 1;
+      let payload: unknown;
 
-    if (qType === 'single_choice') {
-      const clean = qOptions.map((o) => o.trim()).filter(Boolean);
-      payload = {
-        quiz_id: effectiveQuiz.id,
-        question_type: 'single_choice',
-        question_text: qText.trim(),
-        options: clean,
-        correct_answer: qSingleCorrect,
-        explanation: qExplanation.trim(),
-        position: nextPos,
-      };
-    } else if (qType === 'multiple_choice') {
-      const clean = qOptions.map((o) => o.trim()).filter(Boolean);
-      payload = {
-        quiz_id: effectiveQuiz.id,
-        question_type: 'multiple_choice',
-        question_text: qText.trim(),
-        options: clean,
-        correct_answer: qMultiCorrect.filter((i) => i < clean.length),
-        explanation: qExplanation.trim(),
-        position: nextPos,
-      };
-    } else if (qType === 'true_false') {
-      payload = {
-        quiz_id: effectiveQuiz.id,
-        question_type: 'true_false',
-        question_text: qText.trim(),
-        options: ['Verdadero', 'Falso'],
-        correct_answer: qTrueFalseCorrect,
-        explanation: qExplanation.trim(),
-        position: nextPos,
-      };
-    } else {
-      const accepted = qFillAnswers
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      payload = {
-        quiz_id: effectiveQuiz.id,
-        question_type: 'fill_blank',
-        question_text: qText.trim(),
-        options: [],
-        correct_answer: accepted,
-        explanation: qExplanation.trim(),
-        position: nextPos,
-      };
+      if (qType === 'single_choice') {
+        const mapped = qOptions
+          .map((text, oldIdx) => ({ text: text.trim(), oldIdx }))
+          .filter((item) => item.text.length > 0);
+        const remappedIdx = mapped.findIndex(
+          (item) => item.oldIdx === qSingleCorrect
+        );
+        if (remappedIdx === -1) {
+          setFeedback({
+            type: 'err',
+            text: 'La opción marcada como correcta no puede estar vacía.',
+          });
+          return;
+        }
+        payload = {
+          quiz_id: effectiveQuiz.id,
+          question_type: 'single_choice',
+          question_text: qText.trim(),
+          options: mapped.map((m) => m.text),
+          correct_answer: remappedIdx,
+          explanation: qExplanation.trim(),
+          position: nextPos,
+        };
+      } else if (qType === 'multiple_choice') {
+        const mapped = qOptions
+          .map((text, oldIdx) => ({ text: text.trim(), oldIdx }))
+          .filter((item) => item.text.length > 0);
+        const remappedIndices = mapped
+          .map((item, newIdx) =>
+            qMultiCorrect.includes(item.oldIdx) ? newIdx : -1
+          )
+          .filter((idx) => idx >= 0);
+        if (remappedIndices.length === 0) {
+          setFeedback({
+            type: 'err',
+            text: 'Marca al menos una opción con texto como correcta.',
+          });
+          return;
+        }
+        payload = {
+          quiz_id: effectiveQuiz.id,
+          question_type: 'multiple_choice',
+          question_text: qText.trim(),
+          options: mapped.map((m) => m.text),
+          correct_answer: remappedIndices,
+          explanation: qExplanation.trim(),
+          position: nextPos,
+        };
+      } else if (qType === 'true_false') {
+        payload = {
+          quiz_id: effectiveQuiz.id,
+          question_type: 'true_false',
+          question_text: qText.trim(),
+          options: ['Verdadero', 'Falso'],
+          correct_answer: qTrueFalseCorrect,
+          explanation: qExplanation.trim(),
+          position: nextPos,
+        };
+      } else {
+        const accepted = qFillAnswers
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        payload = {
+          quiz_id: effectiveQuiz.id,
+          question_type: 'fill_blank',
+          question_text: qText.trim(),
+          options: [],
+          correct_answer: accepted,
+          explanation: qExplanation.trim(),
+          position: nextPos,
+        };
+      }
+
+      const res = await addQuizQuestionAction(payload);
+
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+
+      setQuestionFlowOpen(false);
+      setFeedback({ type: 'ok', text: 'Pregunta añadida a la evaluación.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al guardar la pregunta.',
+      });
+    } finally {
+      setSavingQuestion(false);
     }
-
-    const res = await addQuizQuestionAction(payload);
-    setSavingQuestion(false);
-
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
-    }
-
-    setQuestionFlowOpen(false);
-    setFeedback({ type: 'ok', text: 'Pregunta añadida a la evaluación.' });
-    router.refresh();
   }
 
   // =========================================================================
@@ -722,7 +837,8 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                     autoFocus
                     className={styles.zenInput}
                     value={slug}
-                    onChange={(e) => setSlug(slugify(e.target.value))}
+                    onChange={(e) => setSlug(sanitizeSlugTyping(e.target.value))}
+                    onBlur={() => setSlug((prev) => slugify(prev))}
                     onKeyDown={handleCourseFieldEnter}
                     placeholder="gestion-redes-sociales-ia"
                   />
@@ -944,6 +1060,14 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       )}
 
       {/* ===================== MACRO-PASO 2: MÓDULOS ===================== */}
+      {macroStep === 2 && !activeCourse && (
+        <section className={styles.stageCard}>
+          <div className={styles.stageInner}>
+            <span className={styles.eyebrow}>Paso 02 · Estructura</span>
+            <p className={styles.hint}>Cargando curso recién creado...</p>
+          </div>
+        </section>
+      )}
       {macroStep === 2 && activeCourse && (
         <section className={styles.stageCard}>
           <span className={styles.cornerTL} aria-hidden="true" />
@@ -1629,11 +1753,23 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                               <button
                                 type="button"
                                 className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                                onClick={() =>
+                                onClick={() => {
                                   setQOptions(
                                     qOptions.filter((_, i) => i !== idx)
-                                  )
-                                }
+                                  );
+                                  setQSingleCorrect((prev) =>
+                                    prev === idx
+                                      ? 0
+                                      : prev > idx
+                                        ? prev - 1
+                                        : prev
+                                  );
+                                  setQMultiCorrect((prev) =>
+                                    prev
+                                      .filter((i) => i !== idx)
+                                      .map((i) => (i > idx ? i - 1 : i))
+                                  );
+                                }}
                                 aria-label={`Eliminar opción ${idx + 1}`}
                               >
                                 <Trash2 size={14} strokeWidth={2} />
@@ -1751,7 +1887,15 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                     {questionSubStep > 0 && questionSubStep < 3 && (
                       <button
                         type="button"
-                        disabled={questionSubStep === 1 && !qText.trim()}
+                        disabled={
+                          (questionSubStep === 1 && !qText.trim()) ||
+                          (questionSubStep === 2 &&
+                            (((qType === 'single_choice' ||
+                              qType === 'multiple_choice') &&
+                              qOptions.filter((o) => o.trim().length > 0)
+                                .length < 2) ||
+                              (qType === 'fill_blank' && !qFillAnswers.trim())))
+                        }
                         className={ui.btnNavy}
                         onClick={() =>
                           setQuestionSubStep(

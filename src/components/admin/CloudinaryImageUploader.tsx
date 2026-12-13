@@ -16,16 +16,31 @@ interface Props {
   onChange: (url: string) => void;
 }
 
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export function CloudinaryImageUploader({ value, onChange }: Props) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setError('Selecciona una imagen válida (JPG, PNG o WebP).');
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      setError('Selecciona una imagen válida (JPG, PNG, WebP o AVIF).');
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('La imagen supera el máximo permitido de 10 MB.');
       return;
     }
 
@@ -46,6 +61,9 @@ export function CloudinaryImageUploader({ value, onChange }: Props) {
       formData.append('api_key', sig.apiKey);
       formData.append('timestamp', String(sig.timestamp));
       formData.append('folder', sig.folder);
+      if (sig.allowedFormats) {
+        formData.append('allowed_formats', sig.allowedFormats);
+      }
       formData.append('signature', sig.signature);
 
       const uploadRes = await fetch(
@@ -98,7 +116,7 @@ export function CloudinaryImageUploader({ value, onChange }: Props) {
               )}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/avif"
                 onChange={handleFile}
                 disabled={uploading}
                 className={styles.hiddenInput}
@@ -145,7 +163,7 @@ export function CloudinaryImageUploader({ value, onChange }: Props) {
 
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/avif"
             onChange={handleFile}
             disabled={uploading}
           />

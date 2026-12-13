@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getPublicSiteSettings } from '@/lib/courses/queries';
 import { ServicesPageClient } from '@/components/services/ServicesPageClient';
 
 export const metadata: Metadata = {
@@ -9,22 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default async function ServiciosPage() {
-  const supabase = await createClient();
-
-  const { data: settings } = await supabase
-    .from('site_settings')
-    .select('whatsapp_number')
-    .eq('id', 1)
-    .maybeSingle();
-
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
+  const settings = await getPublicSiteSettings();
 
   return (
     <main>
-      <ServicesPageClient whatsapp={whatsapp} />
+      <ServicesPageClient whatsapp={settings.whatsapp} />
     </main>
   );
 }

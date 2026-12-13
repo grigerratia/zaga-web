@@ -8,32 +8,6 @@
   color-scheme: light;
 }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background: #ffffff;
-  color: #181a2a;
-  -webkit-font-smoothing: antialiased;
-}
-
-input,
-select,
-textarea,
-button {
-  font-family: inherit;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-:root {
-  color-scheme: light;
-}
-
 html.lenis,
 html.lenis body {
   height: auto;

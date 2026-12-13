@@ -1,15 +1,46 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import {
+  computeCoursePricing,
+  FALLBACK_COURSE_COVER,
+  getCourseSpotsRemaining,
+  getPublishedCourses,
+  getPublicSiteSettings,
+  normalizeCourseModules,
+} from '@/lib/courses/queries';
 import {
   CourseLanding,
   type CourseModuleItem,
 } from '@/components/course/CourseLanding';
+import {
+  CourseCatalog,
+  type CourseCatalogItem,
+} from '@/components/course/CourseCatalog';
+import { CourseFlowShell } from '@/components/course/CourseFlowShell';
+import { KineticButton } from '@/components/ui/KineticButton';
+import flowStyles from '@/components/course/CourseFlow.module.scss';
 
-export const metadata: Metadata = {
-  title: 'Curso: Gestión de redes sociales con IA | ZAGA Estudio Creativo',
-  description:
-    'Formación 100% grabada y a tu ritmo para crear estrategia, copys, diseño en Canva y flujo en Notion con inteligencia artificial.',
-};
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const courses = await getPublishedCourses();
+
+  if (courses.length === 1) {
+    const course = courses[0];
+    return {
+      title: `${course.title} | ZAGA Estudio Creativo`,
+      description:
+        course.subtitle ??
+        course.description ??
+        'Formación 100% grabada y a tu ritmo en ZAGA Estudio Creativo.',
+    };
+  }
+
+  return {
+    title: 'Cursos y Formación | ZAGA Estudio Creativo',
+    description:
+      'Programas 100% grabados y a tu ritmo en estrategia, dirección visual, redes sociales e inteligencia artificial.',
+  };
+}
 
 const FALLBACK_MODULES: CourseModuleItem[] = [
   { id: 'm-1', position: 1, title: 'Fundamentos: estrategia y audiencia' },
@@ -33,77 +64,105 @@ const FALLBACK_MODULES: CourseModuleItem[] = [
   },
 ];
 
-const FALLBACK_COVER =
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=85';
-
 export default async function CursoPage() {
-  const supabase = await createClient();
-
-  const [{ data: course }, { data: settings }] = await Promise.all([
-    supabase
-      .from('courses')
-      .select(`
-        id,
-        slug,
-        title,
-        subtitle,
-        description,
-        cover_image_url,
-        regular_price,
-        launch_price,
-        launch_deadline,
-        modules ( id, title, position )
-      `)
-      .eq('is_published', true)
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from('site_settings')
-      .select('whatsapp_number')
-      .eq('id', 1)
-      .maybeSingle(),
+  const [courses, settings] = await Promise.all([
+    getPublishedCourses(),
+    getPublicSiteSettings(),
   ]);
 
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
+  // 0 cursos publicados → estado consistente de lista de espera
+  if (courses.length === 0) {
+    return (
+      <main>
+        <CourseFlowShell
+          currentStep={1}
+          kicker="Academia ZAGA"
+          title="Próximos lanzamientos"
+          summary="Estamos preparando nuestra siguiente apertura. Déjanos tus datos para enterarte primero cuando abramos inscripciones."
+          backHref="/"
+          backLabel="Volver al inicio"
+        >
+          <div className={flowStyles.centeredWrap}>
+            <div className={flowStyles.mainCard}>
+              <span className={flowStyles.cornerTL} aria-hidden="true" />
+              <span className={flowStyles.cornerBR} aria-hidden="true" />
+              <span className={flowStyles.cardKicker}>Lista de espera</span>
+              <h2 className={flowStyles.cardTitle}>
+                Próxima edición en preparación
+                <span className={flowStyles.accentDot}>.</span>
+              </h2>
+              <p className={flowStyles.cardSub}>
+                Escríbenos y te notificaremos apenas abramos cupos para nuestros
+                programas de formación.
+              </p>
+              <KineticButton
+                href="/contacto?servicio=curso-ia"
+                label="Entrar a lista de espera"
+                variant="fuchsia"
+              />
+            </div>
+          </div>
+        </CourseFlowShell>
+      </main>
+    );
+  }
 
-  const isLaunchActive = Boolean(
-    course?.launch_deadline && new Date(course.launch_deadline) > new Date()
-  );
-  const currentPrice = Number(
-    isLaunchActive
-      ? course?.launch_price ?? 97
-      : course?.regular_price ?? 147
-  );
-  const regularPrice = Number(course?.regular_price ?? 147);
+  // 1 curso publicado → muestra directamente su landing completa
+  if (courses.length === 1) {
+    const course = courses[0];
+    const pricing = computeCoursePricing(course);
+    const sortedModules = normalizeCourseModules(course.modules);
+    const spotsRemaining = await getCourseSpotsRemaining(
+      course.id,
+      course.max_spots
+    );
 
-  const sortedModules: CourseModuleItem[] =
-    course?.modules && course.modules.length > 0
-      ? [...course.modules]
-          .sort((a, b) => a.position - b.position)
-          .map((m) => ({ id: m.id, title: m.title, position: m.position }))
-      : FALLBACK_MODULES;
+    return (
+      <main>
+        <CourseLanding
+          slug={course.slug}
+          title={course.title}
+          lead={
+            course.subtitle ??
+            course.description ??
+            'Modalidad 100% grabada y a tu ritmo, con acceso de por vida, plantillas en Notion y actualizaciones.'
+          }
+          coverImage={course.cover_image_url || FALLBACK_COURSE_COVER}
+          price={pricing.currentPrice}
+          comparePrice={pricing.regularPrice}
+          launchDate={course.launch_deadline}
+          isLaunchActive={pricing.isLaunchActive}
+          modules={sortedModules.length > 0 ? sortedModules : FALLBACK_MODULES}
+          whatsapp={settings.whatsapp}
+          spotsRemaining={spotsRemaining}
+        />
+      </main>
+    );
+  }
+
+  // 2+ cursos publicados → muestra catálogo editorial multi-curso
+  const catalogItems: CourseCatalogItem[] = courses.map((course) => {
+    const pricing = computeCoursePricing(course);
+    return {
+      id: course.id,
+      slug: course.slug,
+      title: course.title,
+      lead:
+        course.subtitle ??
+        course.description ??
+        'Modalidad 100% grabada y a tu ritmo, con acceso vitalicio y actualizaciones.',
+      coverImage: course.cover_image_url || FALLBACK_COURSE_COVER,
+      price: pricing.currentPrice,
+      comparePrice: pricing.regularPrice,
+      isLaunchActive: pricing.isLaunchActive,
+      savingsPct: pricing.savingsPct,
+      moduleCount: course.modules?.length ?? 0,
+    };
+  });
 
   return (
     <main>
-      <CourseLanding
-        title={course?.title ?? 'Gestión de redes sociales con IA'}
-        lead={
-          course?.subtitle ??
-          course?.description ??
-          'Modalidad 100% grabada y a tu ritmo, con acceso de por vida, plantillas en Notion y actualizaciones.'
-        }
-        coverImage={course?.cover_image_url ?? FALLBACK_COVER}
-        price={currentPrice}
-        comparePrice={regularPrice}
-        launchDate={course?.launch_deadline ?? '2027-01-15T12:00:00-04:00'}
-        isLaunchActive={isLaunchActive}
-        modules={sortedModules}
-        whatsapp={whatsapp}
-      />
+      <CourseCatalog courses={catalogItems} />
     </main>
   );
 }

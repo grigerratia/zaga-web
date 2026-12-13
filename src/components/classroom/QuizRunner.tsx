@@ -48,6 +48,7 @@ export function QuizRunner({
   } | null>(null);
 
   function toggleMultiOption(questionId: string, optIdx: number) {
+    setResult(null);
     setAnswers((prev) => {
       const current = Array.isArray(prev[questionId])
         ? (prev[questionId] as number[])
@@ -80,33 +81,38 @@ export function QuizRunner({
     }
 
     setSubmitting(true);
-    const res = await submitQuizAttemptAction(quizId, answers);
-    setSubmitting(false);
+    try {
+      const res = await submitQuizAttemptAction(quizId, answers);
 
-    if (!res.ok) {
-      setError(res.error);
-      return;
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+
+      const detailMap: Record<string, QuestionFeedback> = {};
+      for (const d of res.details) {
+        detailMap[d.questionId] = d;
+      }
+
+      setResult({
+        score: res.score,
+        passed: res.passed,
+        correctCount: res.correctCount,
+        totalQuestions: res.totalQuestions,
+        details: detailMap,
+      });
+      router.refresh();
+    } catch {
+      setError('Error de conexión al calificar tu prueba. Intenta de nuevo.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const detailMap: Record<string, QuestionFeedback> = {};
-    for (const d of res.details) {
-      detailMap[d.questionId] = d;
-    }
-
-    setResult({
-      score: res.score,
-      passed: res.passed,
-      correctCount: res.correctCount,
-      totalQuestions: res.totalQuestions,
-      details: detailMap,
-    });
-    router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit} className={styles.quizForm}>
       <AnimatePresence mode="wait">
-        {error && (
+        {error ? (
           <motion.div
             key={`err-${error}`}
             className={styles.quizAlert}
@@ -119,9 +125,7 @@ export function QuizRunner({
             <AlertCircle size={17} strokeWidth={2} />
             <span>{error}</span>
           </motion.div>
-        )}
-
-        {result && (
+        ) : result ? (
           <motion.div
             key={`res-${result.score}-${result.correctCount}`}
             className={`${styles.quizAlert} ${
@@ -147,7 +151,7 @@ export function QuizRunner({
               {passingScore}%).
             </span>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
 
       {questions.map((q, idx) => {
@@ -195,9 +199,10 @@ export function QuizRunner({
                         type="radio"
                         name={`q-${q.id}`}
                         checked={selected}
-                        onChange={() =>
-                          setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                        }
+                        onChange={() => {
+                          setResult(null);
+                          setAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
+                        }}
                       />
                       <span>{opt}</span>
                     </label>
@@ -241,9 +246,10 @@ export function QuizRunner({
                       ? (answers[q.id] as string)
                       : ''
                   }
-                  onChange={(e) =>
-                    setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    setResult(null);
+                    setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }));
+                  }}
                   className={styles.cleanInput}
                 />
               </div>

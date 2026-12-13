@@ -1,4 +1,10 @@
-import { createClient } from '@/lib/supabase/server';
+import type { Metadata } from 'next';
+import {
+  computeCoursePricing,
+  FALLBACK_COURSE_COVER,
+  getPublishedCourses,
+  getPublicSiteSettings,
+} from '@/lib/courses/queries';
 import { KineticHero } from '@/components/home/KineticHero';
 import { ScrollManifesto } from '@/components/home/ScrollManifesto';
 import { ServicesShowcase } from '@/components/home/ServicesShowcase';
@@ -10,6 +16,14 @@ import { ClientStories } from '@/components/home/ClientStories';
 import { ClosingCta } from '@/components/home/ClosingCta';
 import { DeveloperCredit } from '@/components/home/DeveloperCredit';
 
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: 'ZAGA Estudio Creativo | Estrategia, Redes Sociales e IA',
+  description:
+    'Estudio creativo de dirección visual, gestión de redes sociales, pauta publicitaria y programas de formación con inteligencia artificial.',
+};
+
 const CLIENT_LOGOS = [
   'NORDIC STUDIO',
   'VELA BEAUTY',
@@ -20,53 +34,23 @@ const CLIENT_LOGOS = [
   'CASA VERDE',
 ];
 
-const FALLBACK_COURSE_COVER =
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=85';
-
 export default async function HomePage() {
-  const supabase = await createClient();
-
-  const [{ data: course }, { data: settings }] = await Promise.all([
-    supabase
-      .from('courses')
-      .select(`
-        id,
-        slug,
-        title,
-        subtitle,
-        description,
-        cover_image_url,
-        regular_price,
-        launch_price,
-        launch_deadline,
-        modules ( id, title, position )
-      `)
-      .eq('is_published', true)
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from('site_settings')
-      .select('whatsapp_number')
-      .eq('id', 1)
-      .maybeSingle(),
+  const [courses, settings] = await Promise.all([
+    getPublishedCourses(),
+    getPublicSiteSettings(),
   ]);
 
-  const whatsapp =
-    settings?.whatsapp_number ??
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ??
-    '584120837354';
+  const featuredCourse = courses[0] ?? null;
+  const pricing = featuredCourse
+    ? computeCoursePricing(featuredCourse)
+    : {
+        isLaunchActive: true,
+        currentPrice: 97,
+        regularPrice: 147,
+        savingsPct: 34,
+      };
 
-  const isLaunchActive = Boolean(
-    course?.launch_deadline && new Date(course.launch_deadline) > new Date()
-  );
-  const currentPrice = Number(
-    isLaunchActive
-      ? course?.launch_price ?? 97
-      : course?.regular_price ?? 147
-  );
-  const regularPrice = Number(course?.regular_price ?? 147);
-  const sortedModules = [...(course?.modules ?? [])]
+  const sortedModules = [...(featuredCourse?.modules ?? [])]
     .sort((a, b) => a.position - b.position)
     .map((m) => m.title);
 
@@ -87,13 +71,16 @@ export default async function HomePage() {
 
         {/* 5. CURSO DESTACADO (ESPERA DETRÁS DEL PORTAFOLIO Y CIERRA CON PERSIANAS) */}
         <CourseShowcase
-          title={course?.title ?? 'Gestión de redes sociales con IA'}
-          lead={course?.subtitle ?? course?.description ?? undefined}
-          coverImage={course?.cover_image_url ?? FALLBACK_COURSE_COVER}
-          price={currentPrice}
-          comparePrice={regularPrice}
-          launchDate={course?.launch_deadline ?? undefined}
+          slug={featuredCourse?.slug}
+          title={featuredCourse?.title ?? 'Gestión de redes sociales con IA'}
+          lead={featuredCourse?.subtitle ?? featuredCourse?.description ?? undefined}
+          coverImage={featuredCourse?.cover_image_url || FALLBACK_COURSE_COVER}
+          price={pricing.currentPrice}
+          comparePrice={pricing.regularPrice}
+          launchDate={featuredCourse?.launch_deadline ?? undefined}
+          isLaunchActive={pricing.isLaunchActive}
           modules={sortedModules.length > 0 ? sortedModules : undefined}
+          totalCoursesCount={courses.length}
         />
 
         {/* 6. CÓMO TRABAJA ZAGA POR DENTRO (TARJETAS 3D + TELAS ONDULANTES) */}
@@ -106,10 +93,9 @@ export default async function HomePage() {
         <ClientStories />
 
         {/* 9. CIERRE EDITORIAL MONOLÍTICO CON SELECTOR INTERACTIVO */}
-        <ClosingCta whatsapp={whatsapp} />
+        <ClosingCta whatsapp={settings.whatsapp} />
       </main>
       <DeveloperCredit />
     </>
-    
   );
 }

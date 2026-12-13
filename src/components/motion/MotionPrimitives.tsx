@@ -1,69 +1,9 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
-import { motion, useInView, useMotionValue, useSpring } from 'framer-motion';
+import { type ReactNode, useRef, useState } from 'react';
+import { motion, useInView } from 'framer-motion';
 
 export const EASE_ZAGA = [0.16, 1, 0.3, 1] as const;
-
-/**
- * Revelado enmascarado tipo cortina (overflow: hidden) línea por línea.
- * Observa el contenedor exterior sin transformar para que IntersectionObserver siempre dispare.
- */
-export function MaskText({
-  lines,
-  as = 'h2',
-  className = '',
-  delay = 0,
-  stagger = 0.09,
-  immediate = false,
-}: {
-  lines: ReactNode[];
-  as?: 'h1' | 'h2' | 'h3' | 'p' | 'div' | 'span';
-  className?: string;
-  delay?: number;
-  stagger?: number;
-  immediate?: boolean;
-}) {
-  const Tag = as;
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.1 });
-  const shouldShow = immediate || isInView;
-
-  return (
-    <Tag className={className}>
-      <span ref={ref} style={{ display: 'block' }}>
-        {lines.map((line, idx) => (
-          <span
-            key={idx}
-            style={{
-              display: 'block',
-              overflow: 'hidden',
-              paddingBottom: '0.09em',
-              marginBottom: '-0.05em',
-            }}
-          >
-            <motion.span
-              style={{ display: 'block', willChange: 'transform, opacity' }}
-              initial={{ y: '115%', opacity: 0.001 }}
-              animate={
-                shouldShow
-                  ? { y: '0%', opacity: 1 }
-                  : { y: '115%', opacity: 0.001 }
-              }
-              transition={{
-                duration: 0.95,
-                delay: delay + idx * stagger,
-                ease: EASE_ZAGA,
-              }}
-            >
-              {line}
-            </motion.span>
-          </span>
-        ))}
-      </span>
-    </Tag>
-  );
-}
 
 /**
  * Revelado suave para bloques de apoyo (párrafos, enlaces, métricas).
@@ -90,88 +30,6 @@ export function FadeUp({
         {children}
       </motion.div>
     </div>
-  );
-}
-
-/**
- * Revelado de imagen tipo cortina (clip-path + escala inversa suave).
- */
-export function CurtainMedia({
-  children,
-  className = '',
-  delay = 0,
-}: {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.1 });
-
-  return (
-    <div ref={ref} className={className} style={{ overflow: 'hidden' }}>
-      <motion.div
-        style={{ width: '100%', height: '100%', willChange: 'clip-path' }}
-        initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-        animate={
-          isInView
-            ? { clipPath: 'inset(0% 0% 0% 0%)' }
-            : { clipPath: 'inset(100% 0% 0% 0%)' }
-        }
-        transition={{ duration: 1.05, delay, ease: EASE_ZAGA }}
-      >
-        <motion.div
-          style={{ width: '100%', height: '100%', willChange: 'transform' }}
-          initial={{ scale: 1.16 }}
-          animate={isInView ? { scale: 1 } : { scale: 1.16 }}
-          transition={{ duration: 1.2, delay, ease: EASE_ZAGA }}
-        >
-          {children}
-        </motion.div>
-      </motion.div>
-    </div>
-  );
-}
-
-/**
- * Efecto magnético sutil para botones principales.
- */
-export function Magnetic({
-  children,
-  strength = 0.22,
-}: {
-  children: ReactNode;
-  strength?: number;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const springX = useSpring(x, { stiffness: 220, damping: 18, mass: 0.4 });
-  const springY = useSpring(y, { stiffness: 220, damping: 18, mass: 0.4 });
-
-  function handleMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (!ref.current || window.innerWidth <= 900) return;
-    const rect = ref.current.getBoundingClientRect();
-    const dx = e.clientX - (rect.left + rect.width / 2);
-    const dy = e.clientY - (rect.top + rect.height / 2);
-    x.set(dx * strength);
-    y.set(dy * strength);
-  }
-
-  function handleLeave() {
-    x.set(0);
-    y.set(0);
-  }
-
-  return (
-    <motion.div
-      ref={ref}
-      style={{ display: 'inline-block', x: springX, y: springY }}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-    >
-      {children}
-    </motion.div>
   );
 }
 
@@ -218,8 +76,6 @@ export function AnimatedCurve({
       />
     </svg>
   );
-
-  
 }
 
 /**
@@ -233,6 +89,7 @@ function seededOrder(index: number, seed: number): number {
 /**
  * Revelado cinematográfico de títulos: palabras o letras entran en orden salteado
  * pasando de desenfoque (blur) y opacidad 0 a enfoque nítido.
+ * Libera will-change y filter: none al concluir la entrada para no retener capas GPU.
  */
 export function BlurScatterText({
   lines,
@@ -269,8 +126,27 @@ export function BlurScatterText({
   const ref = useRef<HTMLSpanElement | null>(null);
   const isInView = useInView(ref, { once: true, amount: 0.15 });
   const shouldShow = immediate || isInView;
+  const [settled, setSettled] = useState(false);
 
   const seed = lines.join('').length + (mode === 'char' ? 7 : 19);
+  const totalTokens = lines.reduce(
+    (acc, line) =>
+      acc +
+      (mode === 'word'
+        ? line.split(' ').length
+        : line.replace(/ /g, '').length),
+    0
+  );
+  let maxDelayIdx = 0;
+  let maxOrder = -1;
+  for (let i = 0; i < totalTokens; i++) {
+    const order = seededOrder(i, seed);
+    if (order > maxOrder) {
+      maxOrder = order;
+      maxDelayIdx = i;
+    }
+  }
+
   let tokenCounter = 0;
 
   return (
@@ -278,7 +154,7 @@ export function BlurScatterText({
       className={className}
       aria-label={lines.join(' ')}
       style={as === 'span' ? { display: 'block' } : undefined}
-      >
+    >
       <span ref={ref} style={{ display: 'block' }} aria-hidden="true">
         {lines.map((line, lineIdx) => {
           const isLastLine = lineIdx === lines.length - 1;
@@ -294,6 +170,7 @@ export function BlurScatterText({
                   const itemDelay = delay + seededOrder(idx, seed) * spread;
                   const splitAccent =
                     accentLastChar && isLastWord && word.length > 1;
+                  const isFinalToken = idx === maxDelayIdx;
 
                   return (
                     <motion.span
@@ -302,7 +179,10 @@ export function BlurScatterText({
                         display: 'inline-block',
                         marginRight:
                           wordIdx < words.length - 1 ? '0.26em' : undefined,
-                        willChange: 'filter, opacity, transform',
+                        willChange:
+                          shouldShow && !settled
+                            ? 'filter, opacity, transform'
+                            : 'auto',
                       }}
                       initial={{
                         opacity: 0,
@@ -323,6 +203,11 @@ export function BlurScatterText({
                         delay: itemDelay,
                         ease: EASE_ZAGA,
                       }}
+                      onAnimationComplete={
+                        isFinalToken && shouldShow
+                          ? () => setSettled(true)
+                          : undefined
+                      }
                     >
                       {splitAccent ? (
                         <>
@@ -357,6 +242,7 @@ export function BlurScatterText({
                         accentLastChar &&
                         isLastWord &&
                         charIdx === chars.length - 1;
+                      const isFinalToken = idx === maxDelayIdx;
 
                       return (
                         <motion.span
@@ -364,7 +250,10 @@ export function BlurScatterText({
                           className={isAccent ? accentClassName : undefined}
                           style={{
                             display: 'inline-block',
-                            willChange: 'filter, opacity, transform',
+                            willChange:
+                              shouldShow && !settled
+                                ? 'filter, opacity, transform'
+                                : 'auto',
                           }}
                           initial={{
                             opacity: 0,
@@ -385,6 +274,11 @@ export function BlurScatterText({
                             delay: itemDelay,
                             ease: EASE_ZAGA,
                           }}
+                          onAnimationComplete={
+                            isFinalToken && shouldShow
+                              ? () => setSettled(true)
+                              : undefined
+                          }
                         >
                           {char}
                         </motion.span>
