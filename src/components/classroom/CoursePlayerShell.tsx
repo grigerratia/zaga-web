@@ -27,30 +27,31 @@ export function CoursePlayerShell({
   courseSlug,
   courseTitle,
   displayName,
-  displayEmail,
   initials,
   progressPct,
   completedCount,
   totalLessons,
   completedLessonIds,
+  passedQuizIds,
   modules,
   children,
 }: {
   courseSlug: string;
   courseTitle: string;
   displayName: string;
-  displayEmail: string;
   initials: string;
   progressPct: number;
   completedCount: number;
   totalLessons: number;
   completedLessonIds: string[];
+  passedQuizIds: string[];
   modules: PlayerModuleNav[];
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const completedSet = new Set(completedLessonIds);
+  const passedQuizSet = new Set(passedQuizIds);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -63,7 +64,6 @@ export function CoursePlayerShell({
 
   return (
     <div className={styles.shell}>
-      {/* Barra móvil */}
       <header className={styles.mobileTopBar}>
         <div className={styles.mobileBrand}>
           <span>{progressPct}% completado</span>
@@ -76,7 +76,7 @@ export function CoursePlayerShell({
           aria-expanded={mobileOpen}
           aria-label="Abrir temario del curso"
         >
-          <Menu size={15} strokeWidth={2} />
+          <Menu size={16} strokeWidth={2} />
           Temario
         </button>
       </header>
@@ -89,65 +89,42 @@ export function CoursePlayerShell({
         />
       )}
 
-      {/* Sidebar oscuro del reproductor */}
       <aside
         data-lenis-prevent
         className={`${styles.sidebar} ${
           mobileOpen ? styles.sidebarOpen : ''
         }`}
       >
-        <div className={styles.sidebarTopRow}>
-          <span className={styles.brandBadge}>ZAGA · Aula</span>
-          <button
-            type="button"
-            className={styles.closeDrawerBtn}
-            onClick={() => setMobileOpen(false)}
-            aria-label="Cerrar temario"
-          >
-            <X size={16} strokeWidth={2} />
-          </button>
-        </div>
+        <div className={styles.sidebarHeader}>
+          <div className={styles.sidebarTopRow}>
+            <Link
+              href="/curso/aula"
+              className={styles.backCoursesLink}
+              onClick={() => setMobileOpen(false)}
+            >
+              <ArrowLeft size={15} strokeWidth={2} />
+              <span>Mis cursos</span>
+            </Link>
 
-        <div className={styles.profileCard}>
-          <div className={styles.profileAvatar}>{initials}</div>
-          <div className={styles.profileMeta}>
-            <strong>{displayName}</strong>
-            <small>{displayEmail}</small>
+            <button
+              type="button"
+              className={styles.closeDrawerBtn}
+              onClick={() => setMobileOpen(false)}
+              aria-label="Cerrar temario"
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
           </div>
-        </div>
 
-        <div className={styles.quickLinksGrid}>
-          <Link
-            href="/"
-            className={styles.quickLink}
-            onClick={() => setMobileOpen(false)}
-          >
-            <Home size={13} strokeWidth={2} />
-            Home
-          </Link>
-          <Link
-            href="/curso/aula"
-            className={styles.quickLink}
-            onClick={() => setMobileOpen(false)}
-          >
-            <ArrowLeft size={13} strokeWidth={2} />
-            Cursos
-          </Link>
-        </div>
-
-        <div className={styles.courseSummaryBox}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-          <span className={styles.courseSummaryKicker}>Curso actual</span>
           <h2 className={styles.courseSummaryTitle}>{courseTitle}</h2>
 
-          <div className={styles.progressTrackDark}>
+          <div className={styles.progressTrackLight}>
             <div
               className={styles.progressFill}
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <div className={styles.progressMetaDark}>
+          <div className={styles.progressMetaRow}>
             <span>
               {completedCount}/{totalLessons} clases
             </span>
@@ -159,8 +136,7 @@ export function CoursePlayerShell({
           {modules.map((mod) => (
             <div key={mod.id} className={styles.navGroup}>
               <div className={styles.moduleHeading}>
-                <span>{String(mod.position).padStart(2, '0')}</span>
-                {mod.title}
+                {mod.position}. {mod.title}
               </div>
 
               {mod.lessons.map((lesson) => {
@@ -199,19 +175,32 @@ export function CoursePlayerShell({
               {mod.quizzes.map((quiz) => {
                 const href = `/curso/aula/${courseSlug}/prueba/${quiz.id}`;
                 const isActive = pathname === href;
+                const passed = passedQuizSet.has(quiz.id);
 
                 return (
                   <Link
                     key={quiz.id}
                     href={href}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`${styles.navItem} ${styles.quizItem} ${
+                    className={`${styles.navItem} ${
                       isActive ? styles.active : ''
                     }`}
                     onClick={() => setMobileOpen(false)}
                   >
-                    <FileQuestion size={16} strokeWidth={2} />
-                    <span>Prueba: {quiz.title}</span>
+                    {passed ? (
+                      <CheckCircle2
+                        size={16}
+                        strokeWidth={2}
+                        className={styles.doneIcon}
+                      />
+                    ) : (
+                      <FileQuestion
+                        size={16}
+                        strokeWidth={2}
+                        className={styles.quizIcon}
+                      />
+                    )}
+                    <span>Evaluación: {quiz.title}</span>
                   </Link>
                 );
               })}
@@ -220,16 +209,38 @@ export function CoursePlayerShell({
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <form action="/auth/signout" method="post">
-            <button type="submit" className={styles.signoutBtn}>
-              <LogOut size={14} strokeWidth={2} />
-              Salir del aula
-            </button>
-          </form>
+          <div className={styles.footerUser}>
+            <div className={styles.userAvatar} aria-hidden="true">
+              {initials}
+            </div>
+            <span>{displayName}</span>
+          </div>
+
+          <div className={styles.footerActions}>
+            <Link
+              href="/"
+              className={styles.footerIconBtn}
+              title="Ir al inicio"
+              aria-label="Ir al inicio"
+              onClick={() => setMobileOpen(false)}
+            >
+              <Home size={16} strokeWidth={2} />
+            </Link>
+
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className={styles.footerIconBtn}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+              >
+                <LogOut size={16} strokeWidth={2} />
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
 
-      {/* Área principal de clase / prueba */}
       <main className={styles.mainWorkspace}>
         <div className={styles.workspaceInner}>{children}</div>
       </main>

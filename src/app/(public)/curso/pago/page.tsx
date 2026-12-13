@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
@@ -11,15 +12,14 @@ import {
   type PaymentMethodItem,
 } from '@/components/public/PaymentMethodsList';
 import { WhatsappReceiptButton } from '@/components/public/WhatsappReceiptButton';
-import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/course/CourseFlow.module.scss';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Instrucciones de pago | ZAGA Estudio Creativo',
+  title: 'Pago | ZAGA Estudio Creativo',
   description:
-    'Completa tu pago y envía tu comprobante para activar tu acceso al Aula Virtual de ZAGA.',
+    'Completa tu pago y envía tu comprobante para activar tu acceso al Aula Virtual.',
   robots: { index: false, follow: false },
 };
 
@@ -61,35 +61,24 @@ export default async function CoursePaymentPage({
     return (
       <CourseFlowShell
         currentStep={2}
-        kicker="Paso 02 · Pago"
         title="Orden no encontrada"
-        summary="Para ver las instrucciones y el monto exacto de tu inscripción, completa primero el registro en el curso que deseas tomar."
+        subtitle="Para ver los datos de pago, completa primero tu registro en el curso."
         backHref="/curso"
-        backLabel="Ver cursos disponibles"
+        backLabel="Ver cursos"
       >
         <div className={styles.centeredWrap}>
           <div className={styles.mainCard}>
-            <span className={styles.cornerTL} aria-hidden="true" />
-            <span className={styles.cornerBR} aria-hidden="true" />
-            <span className={styles.cardKicker}>Registro requerido</span>
-            <h2 className={styles.cardTitle}>
-              Inicia tu inscripción<span className={styles.accentDot}>.</span>
-            </h2>
-            <p className={styles.cardSub}>
-              Si ya enviaste tu comprobante o tienes acceso activo, puedes entrar
-              directamente al Aula Virtual desde iniciar sesión.
+            <h2 className={styles.sectionHeading}>Inicia tu inscripción</h2>
+            <p className={styles.sectionSub}>
+              Si ya tienes cuenta activa, puedes entrar directo al Aula Virtual.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem' }}>
-              <KineticButton
-                href="/curso"
-                label="Explorar cursos"
-                variant="fuchsia"
-              />
-              <KineticButton
-                href="/login"
-                label="Iniciar sesión"
-                variant="navy"
-              />
+            <div className={styles.actionsRow}>
+              <Link href="/curso" className={styles.primaryBtn}>
+                Explorar cursos
+              </Link>
+              <Link href="/login" className={styles.secondaryBtn}>
+                Iniciar sesión
+              </Link>
             </div>
           </div>
         </div>
@@ -123,13 +112,11 @@ export default async function CoursePaymentPage({
   return (
     <CourseFlowShell
       currentStep={2}
-      kicker="Paso 02 · Pago"
-      title="Instrucciones de pago"
-      summary={
+      title="Completa tu pago"
+      subtitle={
         <>
-          Hola <strong>{studentName}</strong>, realiza tu pago por el monto
-          indicado y envíanos el comprobante por WhatsApp para activar tu acceso
-          al aula virtual.
+          Hola <strong>{studentName}</strong>, realiza el pago y envíanos el
+          comprobante por WhatsApp para activar tu acceso.
         </>
       }
       backHref={courseSlug ? `/curso/${courseSlug}/registro` : '/curso/registro'}
@@ -137,21 +124,20 @@ export default async function CoursePaymentPage({
     >
       <div className={styles.splitGrid}>
         <div className={styles.mainCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-
-          <span className={styles.cardKicker}>Opciones disponibles</span>
-          <h2 className={styles.cardTitle}>
-            Métodos aceptados<span className={styles.accentDot}>.</span>
-          </h2>
-          <p className={styles.cardSub}>
-            Elige tu método preferido, copia los datos con un clic y adjunta el
-            capture al presionar el botón inferior.
+          <h2 className={styles.sectionHeading}>1. Elige un método y paga ${amountDue} USD</h2>
+          <p className={styles.sectionSub}>
+            Copia los datos de la cuenta que prefieras.
           </p>
 
           <PaymentMethodsList methods={activeMethods} />
 
-          {/* Punto de extensión desacoplado para Pasarela Fase 2 (Spidi / Binance / PayPal) */}
+          <hr className={styles.sectionDivider} />
+
+          <h2 className={styles.sectionHeading}>2. Envía tu comprobante</h2>
+          <p className={styles.sectionSub}>
+            Adjunta la captura en WhatsApp para que activemos tu cuenta.
+          </p>
+
           <WhatsappReceiptButton
             enrollmentId={enrollment.id}
             token={token}
@@ -159,13 +145,12 @@ export default async function CoursePaymentPage({
           />
 
           <p className={styles.paymentHint}>
-            Al hacer clic abriremos WhatsApp con tu mensaje prellenado y
-            registraremos tu envío automáticamente.
+            Se abrirá WhatsApp con tu mensaje listo.
           </p>
         </div>
 
-        <aside className={styles.summaryAside} aria-label="Detalle del monto">
-          <span className={styles.summaryKicker}>Orden de inscripción</span>
+        <aside className={styles.summaryAside} aria-label="Resumen de orden">
+          <span className={styles.summaryLabel}>Resumen</span>
           <h3 className={styles.summaryCourseTitle}>{courseTitle}</h3>
 
           <div className={styles.priceBlock}>
@@ -176,22 +161,19 @@ export default async function CoursePaymentPage({
               </span>
             </div>
             <span className={styles.priceCaption}>
-              Monto exacto · Pago único sin mensualidades
+              Pago único · Acceso vitalicio
             </span>
           </div>
 
           <ul className={styles.summaryList}>
             <li>
               <ShieldCheck size={16} strokeWidth={2.2} aria-hidden="true" />
-              <span>
-                Verificación manual directa por el equipo de ZAGA Estudio
-                Creativo.
-              </span>
+              <span>Verificación directa por el equipo de ZAGA.</span>
             </li>
           </ul>
 
           <div className={styles.summaryStudentRow}>
-            <span>Inscrito a nombre de</span>
+            <span>A nombre de</span>
             <strong>{studentName}</strong>
           </div>
         </aside>

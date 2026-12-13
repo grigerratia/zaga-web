@@ -3,17 +3,14 @@
 import { FormEvent, Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
-  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { EASE_ZAGA } from '@/components/motion/MotionPrimitives';
 import { AuthLayoutShell } from '@/components/auth/AuthLayoutShell';
 import styles from '@/components/auth/AuthShell.module.scss';
 
@@ -37,9 +34,9 @@ function sanitizeClientRedirectPath(
 
 const URL_ERROR_MESSAGES: Record<string, string> = {
   'enlace-expirado':
-    'El enlace de acceso ha expirado o ya fue utilizado. Solicita uno nuevo abajo o contacta al equipo.',
+    'El enlace expiró o ya fue usado. Solicita uno nuevo abajo.',
   'enlace-invalido':
-    'El enlace de verificación no es válido. Intenta iniciar sesión o solicita un nuevo enlace.',
+    'El enlace no es válido. Inicia sesión o solicita uno nuevo.',
 };
 
 function LoginForm() {
@@ -49,7 +46,7 @@ function LoginForm() {
   const nextPath = rawNext ? sanitizeClientRedirectPath(rawNext, '') : null;
   const urlErrorCode = searchParams.get('error');
   const initialError = urlErrorCode
-    ? URL_ERROR_MESSAGES[urlErrorCode] ?? 'No pudimos validar tu enlace de acceso.'
+    ? URL_ERROR_MESSAGES[urlErrorCode] ?? 'No pudimos validar tu enlace.'
     : null;
 
   const [email, setEmail] = useState('');
@@ -95,7 +92,7 @@ function LoginForm() {
     } catch {
       setMessage({
         type: 'err',
-        text: 'No pudimos conectar con el servidor. Intenta de nuevo.',
+        text: 'Error de conexión. Intenta de nuevo.',
       });
     } finally {
       setLoading(false);
@@ -106,7 +103,7 @@ function LoginForm() {
     if (!email.trim()) {
       setMessage({
         type: 'err',
-        text: 'Escribe tu correo arriba para enviarte el enlace de recuperación.',
+        text: 'Escribe tu correo arriba para enviarte el enlace.',
       });
       return;
     }
@@ -122,18 +119,18 @@ function LoginForm() {
       if (error) {
         setMessage({
           type: 'err',
-          text: 'No pudimos enviar el correo de recuperación en este momento. Intenta de nuevo en unos minutos.',
+          text: 'No pudimos enviar el correo en este momento. Intenta luego.',
         });
       } else {
         setMessage({
           type: 'ok',
-          text: 'Si ese correo está registrado, recibirás un enlace para restablecer tu contraseña.',
+          text: 'Si tu correo está registrado, recibirás un enlace para cambiar tu clave.',
         });
       }
     } catch {
       setMessage({
         type: 'err',
-        text: 'Error de conexión al solicitar recuperación. Intenta de nuevo.',
+        text: 'Error de conexión. Intenta de nuevo.',
       });
     } finally {
       setLoading(false);
@@ -142,68 +139,47 @@ function LoginForm() {
 
   return (
     <AuthLayoutShell
-      kicker="Acceso · ZAGA"
-      titleLines={['Bienvenido', 'de vuelta.']}
-      brandCopy="Ingresa con tus credenciales para continuar tus clases en el Aula Virtual o gestionar el estudio."
-      footerLabel="Aula Virtual & Administración"
+      title="Iniciar sesión"
+      subtitle="Ingresa con tu correo y contraseña."
     >
-      <div className={styles.formHeader}>
-        <span className={styles.formKicker}>01 · Iniciar sesión</span>
-        <h2 className={styles.formTitle}>
-          Entra a tu cuenta<span className={styles.accentDot}>.</span>
-        </h2>
-        <p className={styles.formSub}>
-          Usa el correo con el que te registraste en ZAGA.
-        </p>
-      </div>
-
-      <AnimatePresence mode="wait">
-        {message && (
-          <motion.div
-            key={message.text}
-            className={`${styles.alert} ${
-              message.type === 'ok' ? styles.alertOk : ''
-            }`}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.25, ease: EASE_ZAGA }}
-            role={message.type === 'err' ? 'alert' : 'status'}
-          >
-            {message.type === 'ok' ? (
-              <CheckCircle2 size={16} strokeWidth={2} />
-            ) : (
-              <AlertCircle size={16} strokeWidth={2} />
-            )}
-            <span>{message.text}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {message && (
+        <div
+          className={`${styles.alert} ${
+            message.type === 'ok' ? styles.alertOk : ''
+          }`}
+          role={message.type === 'err' ? 'alert' : 'status'}
+        >
+          {message.type === 'ok' ? (
+            <CheckCircle2 size={16} strokeWidth={2} />
+          ) : (
+            <AlertCircle size={16} strokeWidth={2} />
+          )}
+          <span>{message.text}</span>
+        </div>
+      )}
 
       <form onSubmit={handleLogin} className={styles.formStack}>
         <div className={styles.fieldGroup}>
           <label htmlFor="email" className={styles.fieldLabel}>
             Correo electrónico
           </label>
-          <div className={styles.underlineField}>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="correo@ejemplo.com"
-              className={styles.cleanInput}
-            />
-          </div>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="tu@correo.com"
+            className={styles.cleanInput}
+          />
         </div>
 
         <div className={styles.fieldGroup}>
           <label htmlFor="password" className={styles.fieldLabel}>
             Contraseña
           </label>
-          <div className={styles.underlineField}>
+          <div className={styles.inputWrap}>
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
@@ -212,7 +188,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Tu contraseña"
-              className={styles.cleanInput}
+              className={`${styles.cleanInput} ${styles.cleanInputWithAction}`}
             />
             <button
               type="button"
@@ -230,14 +206,11 @@ function LoginForm() {
         <button type="submit" disabled={loading} className={styles.primaryBtn}>
           {loading ? (
             <>
-              <Loader2 size={15} strokeWidth={2.2} className={styles.spinIcon} />
-              Ingresando...
+              <Loader2 size={16} strokeWidth={2.2} className={styles.spinIcon} />
+              Entrando...
             </>
           ) : (
-            <>
-              Entrar
-              <ArrowRight size={15} strokeWidth={2.2} />
-            </>
+            'Entrar'
           )}
         </button>
       </form>
@@ -249,11 +222,11 @@ function LoginForm() {
           disabled={loading}
           className={styles.ghostLinkBtn}
         >
-          Olvidé mi contraseña
+          ¿Olvidaste tu contraseña?
         </button>
 
-        <Link href="/curso/registro" className={styles.helpLink}>
-          Inscribirme al curso →
+        <Link href="/curso" className={styles.helpLink}>
+          Ver cursos →
         </Link>
       </div>
     </AuthLayoutShell>
@@ -263,7 +236,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={<div className={styles.loadingFallback}>Cargando acceso...</div>}
+      fallback={<div className={styles.loadingFallback}>Cargando...</div>}
     >
       <LoginForm />
     </Suspense>

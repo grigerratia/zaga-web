@@ -1,71 +1,56 @@
-@use '../../styles/public/tokens' as *;
-
 .pageWrap {
   position: relative;
+  z-index: 1;
   width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(6.25rem, 10vh, 7.5rem) 0 clamp(4.5rem, 8vh, 6.5rem);
+  background-color: #f8f9fb;
+  color: #111827;
+  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.28);
 }
 
 .container {
-  @include container;
   width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
 }
 
-/* ==================== 1. CABECERA OSCURA CON PROGRESO 01 -> 03 ==================== */
-.heroSection {
-  position: relative;
-  padding: clamp(8.25rem, 13.5vh, 10.5rem) 0 clamp(3.5rem, 6.5vh, 5rem);
-  background-color: #060714;
-  background-image:
-    radial-gradient(ellipse 46% 48% at 86% 18%, rgba($cyan, 0.12), transparent 64%),
-    radial-gradient(ellipse 38% 40% at 10% 88%, rgba($fuchsia, 0.12), transparent 64%),
-    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
-  color: #ffffff;
-  overflow: hidden;
+/* ==================== CABECERA COMPACTA Y PROGRESO ==================== */
+.headerWrap {
+  margin-bottom: 1.75rem;
 }
 
-.heroTopBar {
+.topBar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1.25rem 2rem;
-  margin-bottom: clamp(2rem, 4vh, 3rem);
+  gap: 0.85rem 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .backLink {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: $font-display;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.52);
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #4b5563;
   text-decoration: none;
-  transition: color 0.25s ease;
-
-  svg {
-    transition: transform 0.3s $ease-expo;
-  }
+  transition: color 0.15s ease;
 
   &:hover {
-    color: #ffffff;
-
-    svg {
-      transform: translateX(-3px);
-    }
+    color: #111827;
   }
 }
 
-/* Indicador de pasos 01 / 02 / 03 */
 .stepper {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.65rem 1rem;
+  gap: 0.5rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -74,283 +59,214 @@
 .stepItem {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: $font-display;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.34);
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #9ca3af;
 
   &.active {
-    color: #ffffff;
+    color: #111827;
+    font-weight: 600;
 
-    .stepNum {
-      color: $fuchsia;
+    .stepDot {
+      background-color: #111827;
+      border-color: #111827;
+      color: #ffffff;
     }
   }
 
   &.done {
-    color: rgba(255, 255, 255, 0.68);
+    color: #15803d;
 
-    .stepNum {
-      color: $cyan;
+    .stepDot {
+      background-color: #dcfce7;
+      border-color: #86efac;
+      color: #15803d;
     }
   }
 }
 
-.stepNum {
-  font-weight: 700;
+.stepDot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .stepSep {
-  width: 22px;
+  width: 18px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.16);
+  background-color: #d1d5db;
 
   &.done {
-    background: linear-gradient(90deg, $cyan 0%, $fuchsia 100%);
+    background-color: #86efac;
   }
 
-  @media (max-width: 520px) {
-    width: 12px;
+  @media (max-width: 480px) {
+    width: 10px;
   }
 }
 
-.heroKicker {
-  display: block;
-  font-family: $font-display;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: $cyan;
-  margin-bottom: 0.9rem;
-}
-
-.heroTitle {
+.pageTitle {
   margin: 0;
-  font-family: $font-display;
-  font-size: clamp(2.55rem, 5.2vw, 4.45rem);
+  font-size: clamp(1.625rem, 2.8vw, 2rem);
   font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-  color: #ffffff;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #111827;
 }
 
-.accentDot {
-  color: $fuchsia;
-}
-
-.heroCurve {
-  margin-top: 0.9rem;
-  margin-bottom: 1.5rem;
-  line-height: 0;
-}
-
-.heroSummary {
-  margin: 0;
-  font-size: clamp(0.94rem, 1.15vw, 1.04rem);
-  line-height: 1.58;
-  color: rgba(255, 255, 255, 0.62);
-  max-width: 54ch;
+.pageSubtitle {
+  margin: 0.45rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #4b5563;
+  max-width: 60ch;
 
   strong {
-    color: #ffffff;
+    color: #111827;
     font-weight: 600;
   }
 }
 
-/* ==================== 2. CUERPO CLARO + RETÍCULA + TELÓN AL FOOTER ==================== */
-.bodySection {
-  position: relative;
-  padding: clamp(4rem, 7.5vw, 6.5rem) 0 clamp(5.5rem, 9.5vw, 8rem);
-  background-color: #f8f9fc;
-  background-image:
-    radial-gradient(ellipse 42% 36% at 88% 16%, rgba($cyan, 0.08), transparent 65%),
-    radial-gradient(ellipse 36% 32% at 10% 84%, rgba($fuchsia, 0.055), transparent 65%),
-    linear-gradient(rgba($navy, 0.042) 1px, transparent 1px),
-    linear-gradient(90deg, rgba($navy, 0.042) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 68px 68px, 68px 68px;
-  color: $navy;
-  /* Sombra inferior física para despegar sobre el Footer fijo */
-  box-shadow: 0 36px 40px -12px rgba(6, 7, 20, 0.34);
-}
-
+/* ==================== LAYOUT PRINCIPAL ==================== */
 .splitGrid {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: clamp(2rem, 5vw, 4.5rem);
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 1.5rem;
   align-items: start;
 
-  @media (max-width: 960px) {
+  @media (max-width: 860px) {
     grid-template-columns: 1fr;
-    gap: 2.25rem;
   }
 }
 
 .centeredWrap {
-  max-width: 720px;
+  max-width: 560px;
   margin: 0 auto;
 }
 
-/* Tarjeta técnica principal */
 .mainCard {
-  position: relative;
-  padding: clamp(1.75rem, 4vw, 3rem);
-  border: 1px solid $hairline;
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(8px);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
 }
 
-.cornerTL,
-.cornerBR {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  pointer-events: none;
+.sectionHeading {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #111827;
 }
 
-.cornerTL {
-  top: -1px;
-  left: -1px;
-  border-top: 1.5px solid $fuchsia;
-  border-left: 1.5px solid $fuchsia;
+.sectionSub {
+  margin: 0 0 1.35rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #6b7280;
 }
 
-.cornerBR {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 1.5px solid $cyan;
-  border-right: 1.5px solid $cyan;
+.sectionDivider {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+  margin: 1.5rem 0;
 }
 
-.cardKicker {
-  display: inline-block;
-  margin-bottom: 0.6rem;
-  font-family: $font-display;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: $fuchsia;
-}
-
-.cardTitle {
-  margin: 0 0 0.55rem;
-  font-family: $font-display;
-  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.038em;
-  color: $navy;
-}
-
-.cardSub {
-  margin: 0 0 2rem;
-  font-size: 0.92rem;
-  line-height: 1.58;
-  color: $ink-muted;
-}
-
-/* ==================== PANEL LATERAL DE RESUMEN ==================== */
+/* ==================== TARJETA DE RESUMEN ==================== */
 .summaryAside {
   position: sticky;
-  top: 7rem;
-  padding: clamp(1.75rem, 3.2vw, 2.35rem);
-  background-color: #060714;
-  background-image:
-    radial-gradient(ellipse 65% 50% at 92% 10%, rgba($cyan, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 45% at 8% 92%, rgba($fuchsia, 0.14), transparent 65%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  top: 5.5rem;
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
 
-  @media (max-width: 960px) {
+  @media (max-width: 860px) {
     position: relative;
     top: 0;
     order: -1;
   }
 }
 
-.summaryKicker {
+.summaryLabel {
   display: block;
-  margin-bottom: 0.7rem;
-  font-family: $font-display;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  margin-bottom: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   text-transform: uppercase;
-  color: $cyan;
+  letter-spacing: 0.06em;
+  color: #6b7280;
 }
 
 .summaryCourseTitle {
-  margin: 0 0 1.4rem;
-  font-family: $font-display;
-  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  color: #ffffff;
+  line-height: 1.3;
+  color: #111827;
 }
 
 .priceBlock {
-  padding: 1.25rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 1.4rem;
+  padding: 1rem 0;
+  border-top: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  margin-bottom: 1rem;
 }
 
 .priceRow {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.65rem 1rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .priceCurrent {
-  font-family: $font-display;
-  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-size: 1.875rem;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.045em;
-  color: #ffffff;
+  letter-spacing: -0.025em;
+  color: #111827;
 }
 
 .priceCurrency {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: $cyan;
+  color: #6b7280;
   margin-left: 0.25rem;
 }
 
 .priceOld {
-  font-family: $font-display;
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.38);
+  font-size: 0.9375rem;
+  color: #9ca3af;
   text-decoration: line-through;
 }
 
 .launchBadge {
   display: inline-flex;
   align-items: center;
-  margin-top: 0.65rem;
-  padding: 0.25rem 0.6rem;
-  background: rgba($fuchsia, 0.18);
-  border: 1px solid rgba($fuchsia, 0.45);
-  font-family: $font-display;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #ff8aa3;
+  margin-top: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b91c1c;
 }
 
 .priceCaption {
   display: block;
-  margin-top: 0.65rem;
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.56);
+  margin-top: 0.45rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
 }
 
 .summaryList {
@@ -359,81 +275,76 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.72rem;
+  gap: 0.6rem;
 
   li {
     display: flex;
     align-items: flex-start;
-    gap: 0.65rem;
-    font-size: 0.86rem;
+    gap: 0.5rem;
+    font-size: 0.84rem;
     line-height: 1.45;
-    color: rgba(255, 255, 255, 0.78);
+    color: #374151;
 
     svg {
       flex-shrink: 0;
-      margin-top: 0.12rem;
-      color: $cyan;
+      margin-top: 0.15rem;
+      color: #16a34a;
     }
   }
 }
 
 .summaryStudentRow {
-  margin-top: 1.4rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f3f4f6;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
 
   span {
-    font-family: $font-display;
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.44);
+    font-size: 0.75rem;
+    color: #6b7280;
   }
 
   strong {
-    font-family: $font-display;
-    font-size: 0.98rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: #ffffff;
+    color: #111827;
   }
 }
 
-/* ==================== FORMULARIO DE REGISTRO ==================== */
+/* ==================== FORMULARIO ==================== */
 .alert {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
-  margin-bottom: 1.65rem;
-  padding: 0.85rem 1rem;
-  border-left: 2px solid $fuchsia;
-  background: rgba($fuchsia, 0.06);
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: $navy;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #b91c1c;
 
   svg {
     flex-shrink: 0;
-    margin-top: 0.1rem;
-    color: $fuchsia;
+    margin-top: 0.12rem;
   }
 }
 
 .formStack {
   display: flex;
   flex-direction: column;
-  gap: 1.55rem;
+  gap: 1rem;
 }
 
 .formRowTwo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.55rem 2rem;
+  gap: 1rem;
 
-  @media (max-width: 620px) {
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
   }
 }
@@ -441,245 +352,166 @@
 .fieldGroup {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
 .fieldLabel {
-  font-family: $font-display;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba($navy, 0.54);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #374151;
 }
 
-.underlineField {
+.selectWrap {
   position: relative;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid rgba($navy, 0.22);
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 1.5px;
-    background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.42s $ease-expo;
-    pointer-events: none;
-  }
-
-  &:focus-within::after {
-    transform: scaleX(1);
-  }
 }
 
 .cleanInput,
 .cleanSelect {
   width: 100%;
-  padding: 0.68rem 0 0.78rem;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  font-family: $font-display;
-  font-size: 0.98rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: $navy;
+  height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 0.9375rem;
+  color: #111827;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &::placeholder {
-    color: rgba($navy, 0.34);
-    font-weight: 400;
+    color: #9ca3af;
   }
 
   &:focus {
     outline: none;
+    border-color: #111827;
+    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
   }
 }
 
 .cleanSelect {
   appearance: none;
-  padding-right: 1.75rem;
+  padding-right: 2.25rem;
   cursor: pointer;
 }
 
 .selectChevron {
   position: absolute;
-  right: 0.15rem;
+  right: 0.75rem;
   pointer-events: none;
-  color: rgba($navy, 0.48);
+  color: #6b7280;
 }
 
 .termsLabel {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  margin-top: 0.35rem;
-  font-size: 0.88rem;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+  font-size: 0.84rem;
   line-height: 1.5;
-  color: $ink-muted;
+  color: #4b5563;
   cursor: pointer;
 
   input[type='checkbox'] {
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    margin-top: 0.1rem;
+    width: 17px;
+    height: 17px;
+    margin-top: 0.15rem;
     flex-shrink: 0;
-    border: 1.5px solid rgba($navy, 0.35);
-    background: transparent;
+    accent-color: #111827;
     cursor: pointer;
-    position: relative;
-    transition:
-      border-color 0.2s ease,
-      background-color 0.2s ease;
-
-    &:checked {
-      border-color: $fuchsia;
-      background-color: $fuchsia;
-
-      &::after {
-        content: '';
-        position: absolute;
-        left: 5px;
-        top: 1px;
-        width: 5px;
-        height: 10px;
-        border: solid #ffffff;
-        border-width: 0 2px 2px 0;
-        transform: rotate(45deg);
-      }
-    }
   }
 
   a {
-    color: $navy;
+    color: #111827;
     font-weight: 600;
-    text-decoration: none;
-    border-bottom: 1px solid rgba($navy, 0.28);
-    transition:
-      color 0.2s ease,
-      border-color 0.2s ease;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 
     &:hover {
-      color: $fuchsia;
-      border-bottom-color: $fuchsia;
+      color: #f0325a;
     }
   }
 }
 
-.primaryBtn {
-  position: relative;
-  width: 100%;
+/* ==================== BOTONES ==================== */
+.primaryBtn,
+.secondaryBtn,
+.whatsappBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  padding: 1.08rem 1.85rem;
-  border: 1px solid $fuchsia;
-  border-radius: 0;
-  background: $fuchsia;
-  color: #ffffff;
-  font-family: $font-display;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  gap: 0.5rem;
+  height: 46px;
+  padding: 0 1.25rem;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
   transition:
-    border-color 0.3s ease,
-    opacity 0.25s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: $navy;
-    transform: translateY(102%);
-    transition: transform 0.45s $ease-expo;
-  }
+.fullWidth {
+  width: 100%;
+}
+
+.primaryBtn {
+  border: 1px solid #111827;
+  background-color: #111827;
+  color: #ffffff;
 
   &:hover:not(:disabled) {
-    border-color: $navy;
+    background-color: #1f2937;
+  }
 
-    &::before {
-      transform: translateY(0);
-    }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
 
-    svg {
-      transform: translateX(3px);
-    }
+.secondaryBtn {
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #111827;
+
+  &:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+  }
+}
+
+.whatsappBtn {
+  width: 100%;
+  border: 1px solid #15803d;
+  background-color: #16a34a;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background-color: #15803d;
   }
 
   &:disabled {
     opacity: 0.65;
     cursor: not-allowed;
   }
-
-  svg {
-    transition: transform 0.3s $ease-expo;
-  }
 }
 
-/* Botón WhatsApp para comprobante (misma energía con acento verde oscuro -> navy) */
-.whatsappBtn {
-  position: relative;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 1.12rem 1.85rem;
-  border: 1px solid #15803d;
-  border-radius: 0;
-  background: #16a34a;
-  color: #ffffff;
-  font-family: $font-display;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    border-color 0.3s ease,
-    opacity 0.25s ease;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: $navy;
-    transform: translateY(102%);
-    transition: transform 0.45s $ease-expo;
-  }
-
-  &:hover:not(:disabled) {
-    border-color: $navy;
-
-    &::before {
-      transform: translateY(0);
-    }
-  }
-
-  &:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-  }
+  margin-top: 1.25rem;
 }
 
 .spinIcon {
-  animation: spin 0.9s linear infinite;
+  animation: spin 0.85s linear infinite;
 }
 
 @keyframes spin {
@@ -688,24 +520,24 @@
   }
 }
 
-/* ==================== MÉTODOS DE PAGO CON COPIADO RÁPIDO ==================== */
+/* ==================== MÉTODOS DE PAGO ==================== */
 .methodsList {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid $hairline;
-  margin-bottom: 2rem;
+  gap: 0.75rem;
 }
 
 .methodRow {
-  position: relative;
-  padding: 1.35rem 0;
-  border-bottom: 1px solid $hairline;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #f9fafb;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem 1.5rem;
+  gap: 1rem;
 
-  @media (max-width: 560px) {
+  @media (max-width: 520px) {
     flex-direction: column;
   }
 }
@@ -713,33 +545,21 @@
 .methodInfo {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
 .methodName {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.65rem;
-  font-family: $font-display;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: $navy;
-
-  span {
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: $fuchsia;
-  }
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #111827;
 }
 
 .methodDetails {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: $ink-muted;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #4b5563;
   white-space: pre-line;
   word-break: break-word;
 }
@@ -747,50 +567,44 @@
 .copyBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid rgba($navy, 0.18);
-  background: transparent;
-  font-family: $font-display;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: $navy;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #111827;
   cursor: pointer;
   flex-shrink: 0;
-  transition:
-    border-color 0.25s ease,
-    color 0.25s ease,
-    background-color 0.25s ease;
 
   &:hover {
-    border-color: $fuchsia;
-    color: $fuchsia;
+    background-color: #f3f4f6;
   }
 
   &.copied {
-    border-color: #0099b8;
-    background: rgba($cyan, 0.1);
-    color: #007d96;
+    border-color: #86efac;
+    background-color: #f0fdf4;
+    color: #15803d;
   }
 }
 
 .emptyMethods {
-  padding: 1.5rem;
-  border-left: 2px solid $cyan;
-  background: rgba($cyan, 0.06);
-  font-size: 0.92rem;
-  line-height: 1.58;
-  color: $ink-muted;
-  margin-bottom: 2rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background-color: #f9fafb;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #4b5563;
 }
 
 .paymentHint {
-  margin: 1rem 0 0;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: $ink-muted;
+  margin: 0.65rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #6b7280;
   text-align: center;
 }
 
@@ -799,74 +613,63 @@
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.25rem;
 }
 
 .thanksBadge {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba($cyan, 0.55);
-  background: rgba($cyan, 0.1);
-  color: #008ca8;
+  background-color: #dcfce7;
+  color: #15803d;
   flex-shrink: 0;
 }
 
 .nextStepsList {
   list-style: none;
-  margin: 2rem 0 2.5rem;
+  margin: 1rem 0 1.5rem;
   padding: 0;
-  border-top: 1px solid $hairline;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .nextStepRow {
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  gap: 0.85rem;
-  padding: 1.15rem 0;
-  border-bottom: 1px solid $hairline;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #f3f4f6;
+  border-radius: 8px;
+  background-color: #f9fafb;
 
   strong {
     display: block;
-    font-family: $font-display;
-    font-size: 0.98rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: $navy;
-    margin-bottom: 0.2rem;
+    color: #111827;
   }
 
   p {
-    margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: $ink-muted;
+    margin: 0.15rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #4b5563;
   }
 }
 
 .nextStepNum {
-  font-family: $font-display;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: $fuchsia;
-  padding-top: 0.15rem;
-}
-
-.thanksActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.35rem 2.5rem;
-}
-
-.bottomHem {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: linear-gradient(90deg, $fuchsia 0%, $cyan 100%);
-  opacity: 0.85;
-  pointer-events: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
   computeCoursePricing,
@@ -16,7 +17,6 @@ import {
   type CourseCatalogItem,
 } from '@/components/course/CourseCatalog';
 import { CourseFlowShell } from '@/components/course/CourseFlowShell';
-import { KineticButton } from '@/components/ui/KineticButton';
 import flowStyles from '@/components/course/CourseFlow.module.scss';
 
 export const revalidate = 60;
@@ -73,37 +73,30 @@ export default async function CursoPage() {
   // 0 cursos publicados → estado consistente de lista de espera
   if (courses.length === 0) {
     return (
-      <main>
-        <CourseFlowShell
-          currentStep={1}
-          kicker="Academia ZAGA"
-          title="Próximos lanzamientos"
-          summary="Estamos preparando nuestra siguiente apertura. Déjanos tus datos para enterarte primero cuando abramos inscripciones."
-          backHref="/"
-          backLabel="Volver al inicio"
-        >
-          <div className={flowStyles.centeredWrap}>
-            <div className={flowStyles.mainCard}>
-              <span className={flowStyles.cornerTL} aria-hidden="true" />
-              <span className={flowStyles.cornerBR} aria-hidden="true" />
-              <span className={flowStyles.cardKicker}>Lista de espera</span>
-              <h2 className={flowStyles.cardTitle}>
-                Próxima edición en preparación
-                <span className={flowStyles.accentDot}>.</span>
-              </h2>
-              <p className={flowStyles.cardSub}>
-                Escríbenos y te notificaremos apenas abramos cupos para nuestros
-                programas de formación.
-              </p>
-              <KineticButton
-                href="/contacto?servicio=curso-ia"
-                label="Entrar a lista de espera"
-                variant="fuchsia"
-              />
-            </div>
+      <CourseFlowShell
+        currentStep={1}
+        title="Próximos lanzamientos"
+        subtitle="Estamos preparando nuestra siguiente apertura. Déjanos tus datos para enterarte primero."
+        backHref="/"
+        backLabel="Volver al inicio"
+      >
+        <div className={flowStyles.centeredWrap}>
+          <div className={flowStyles.mainCard}>
+            <h2 className={flowStyles.sectionHeading}>
+              Próxima edición en preparación
+            </h2>
+            <p className={flowStyles.sectionSub}>
+              Escríbenos y te notificaremos apenas abramos nuevos cupos.
+            </p>
+            <Link
+              href="/contacto?servicio=curso-ia"
+              className={flowStyles.primaryBtn}
+            >
+              Entrar a lista de espera
+            </Link>
           </div>
-        </CourseFlowShell>
-      </main>
+        </div>
+      </CourseFlowShell>
     );
   }
 

@@ -2,10 +2,8 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
-  ArrowRight,
   CheckCircle2,
   Loader2,
   XCircle,
@@ -15,7 +13,6 @@ import {
   type QuestionFeedback,
   type StudentAnswerValue,
 } from '@/app/(classroom)/curso/aula/actions';
-import { EASE_ZAGA } from '@/components/motion/MotionPrimitives';
 import styles from './ClassroomContent.module.scss';
 
 export interface SafeQuizQuestion {
@@ -103,7 +100,7 @@ export function QuizRunner({
       });
       router.refresh();
     } catch {
-      setError('Error de conexión al calificar tu prueba. Intenta de nuevo.');
+      setError('Error de conexión al calificar. Intenta de nuevo.');
     } finally {
       setSubmitting(false);
     }
@@ -111,52 +108,35 @@ export function QuizRunner({
 
   return (
     <form onSubmit={handleSubmit} className={styles.quizForm}>
-      <AnimatePresence mode="wait">
-        {error ? (
-          <motion.div
-            key={`err-${error}`}
-            className={styles.quizAlert}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.24, ease: EASE_ZAGA }}
-            role="alert"
-          >
-            <AlertCircle size={17} strokeWidth={2} />
-            <span>{error}</span>
-          </motion.div>
-        ) : result ? (
-          <motion.div
-            key={`res-${result.score}-${result.correctCount}`}
-            className={`${styles.quizAlert} ${
-              result.passed ? styles.quizAlertPassed : ''
-            }`}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.28, ease: EASE_ZAGA }}
-            role="status"
-          >
-            {result.passed ? (
-              <CheckCircle2 size={18} strokeWidth={2.2} />
-            ) : (
-              <XCircle size={18} strokeWidth={2.2} />
-            )}
-            <span>
-              <strong>
-                {result.passed ? '¡Evaluación aprobada!' : 'Intenta nuevamente'}
-              </strong>{' '}
-              — Obtuviste {result.score}% ({result.correctCount} de{' '}
-              {result.totalQuestions} correctas · mínimo requerido:{' '}
-              {passingScore}%).
-            </span>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {error ? (
+        <div className={styles.quizAlert} role="alert">
+          <AlertCircle size={17} strokeWidth={2} />
+          <span>{error}</span>
+        </div>
+      ) : result ? (
+        <div
+          className={`${styles.quizAlert} ${
+            result.passed ? styles.quizAlertPassed : ''
+          }`}
+          role="status"
+        >
+          {result.passed ? (
+            <CheckCircle2 size={18} strokeWidth={2.2} />
+          ) : (
+            <XCircle size={18} strokeWidth={2.2} />
+          )}
+          <span>
+            <strong>
+              {result.passed ? '¡Evaluación aprobada!' : 'Intenta nuevamente'}
+            </strong>{' '}
+            — {result.score}% ({result.correctCount} de {result.totalQuestions}{' '}
+            correctas · mínimo: {passingScore}%).
+          </span>
+        </div>
+      ) : null}
 
       {questions.map((q, idx) => {
         const fb = result?.details[q.id];
-        const qNum = String(idx + 1).padStart(2, '0');
 
         return (
           <article
@@ -169,17 +149,14 @@ export function QuizRunner({
                 : ''
             }`}
           >
-            <span className={styles.cornerTL} aria-hidden="true" />
-            <span className={styles.cornerBR} aria-hidden="true" />
-
             <div className={styles.questionHead}>
-              <span className={styles.questionNum}>{qNum}</span>
+              <span className={styles.questionNum}>{idx + 1}.</span>
               <h3 className={styles.questionTitle}>{q.question_text}</h3>
             </div>
 
             {q.question_type === 'multiple_choice' && (
               <p className={styles.questionHint}>
-                Selecciona todas las opciones que correspondan.
+                Selecciona todas las opciones correctas.
               </p>
             )}
 
@@ -237,22 +214,20 @@ export function QuizRunner({
             )}
 
             {q.question_type === 'fill_blank' && (
-              <div className={styles.underlineField}>
-                <input
-                  type="text"
-                  placeholder="Escribe tu respuesta aquí..."
-                  value={
-                    typeof answers[q.id] === 'string'
-                      ? (answers[q.id] as string)
-                      : ''
-                  }
-                  onChange={(e) => {
-                    setResult(null);
-                    setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }));
-                  }}
-                  className={styles.cleanInput}
-                />
-              </div>
+              <input
+                type="text"
+                placeholder="Escribe tu respuesta..."
+                value={
+                  typeof answers[q.id] === 'string'
+                    ? (answers[q.id] as string)
+                    : ''
+                }
+                onChange={(e) => {
+                  setResult(null);
+                  setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }));
+                }}
+                className={styles.cleanInput}
+              />
             )}
 
             {fb && (
@@ -287,11 +262,10 @@ export function QuizRunner({
               <Loader2 size={15} strokeWidth={2.2} className={styles.spinIcon} />
               Calificando...
             </>
+          ) : result ? (
+            'Enviar nuevo intento'
           ) : (
-            <>
-              {result ? 'Enviar nuevo intento' : 'Enviar respuestas'}
-              <ArrowRight size={15} strokeWidth={2.2} />
-            </>
+            'Enviar respuestas'
           )}
         </button>
       </div>

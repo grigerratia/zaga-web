@@ -1,5 +1,8 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
+  ArrowLeft,
+  ArrowRight,
   ClipboardList,
   ExternalLink,
   FolderOpen,
@@ -7,6 +10,7 @@ import {
 } from 'lucide-react';
 import { requireCourseAccess } from '@/lib/auth/guards';
 import { getSignedEmbedUrl } from '@/lib/bunny/stream';
+import { getCourseSyllabusNav } from '@/lib/courses/syllabus';
 import { isUuid } from '@/lib/security';
 import { LessonCompleteButton } from '@/components/classroom/LessonCompleteButton';
 import styles from '@/components/classroom/ClassroomContent.module.scss';
@@ -32,7 +36,7 @@ export default async function LessonDetailPage({
     lessonQuery = lessonQuery.eq('is_published', true);
   }
 
-  const [{ data: lesson }, { data: progress }] = await Promise.all([
+  const [{ data: lesson }, { data: progress }, syllabusNav] = await Promise.all([
     lessonQuery.maybeSingle(),
     supabase
       .from('lesson_progress')
@@ -40,6 +44,13 @@ export default async function LessonDetailPage({
       .eq('user_id', user.id)
       .eq('lesson_id', lessonId)
       .maybeSingle(),
+    getCourseSyllabusNav(supabase, {
+      courseId: course.id,
+      courseSlug: course.slug,
+      currentType: 'lesson',
+      currentId: lessonId,
+      isSuperadmin,
+    }),
   ]);
 
   if (!lesson) notFound();
@@ -51,7 +62,6 @@ export default async function LessonDetailPage({
   const mod = Array.isArray(lesson.modules)
     ? lesson.modules[0]
     : lesson.modules;
-  const moduleNum = mod?.position ? String(mod.position).padStart(2, '0') : '01';
 
   const hasResources = Boolean(
     lesson.canva_template_url ||
@@ -62,41 +72,20 @@ export default async function LessonDetailPage({
   return (
     <div className={styles.pageStack}>
       <header className={styles.headerBar}>
-        <div className={styles.headerText}>
-          <span className={styles.kicker}>
-            Módulo {moduleNum} · {mod?.title ?? 'Clase'}
-          </span>
-          <h1 className={styles.title}>
-            {lesson.title}
-            <span className={styles.accentDot}>.</span>
-          </h1>
-        </div>
-
-        <div className={styles.headerAction}>
-          <LessonCompleteButton
-            lessonId={lesson.id}
-            initialCompleted={Boolean(progress?.completed)}
-          />
-        </div>
+        <span className={styles.kicker}>
+          Módulo {mod?.position ?? 1} · {mod?.title ?? 'Clase'}
+        </span>
+        <h1 className={styles.title}>{lesson.title}</h1>
       </header>
 
-      {/* Video protegido de Bunny Stream */}
       {signedVideoUrl ? (
-        <div className={styles.videoStage}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-          <div className={styles.videoFrame}>
-            <iframe
-              src={signedVideoUrl}
-              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-              title={lesson.title}
-            />
-          </div>
-          <div className={styles.videoMetaBar}>
-            <span>ZAGA · Reproducción protegida</span>
-            <strong>Módulo {moduleNum}</strong>
-          </div>
+        <div className={styles.videoFrame}>
+          <iframe
+            src={signedVideoUrl}
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+            title={lesson.title}
+          />
         </div>
       ) : (
         <div className={styles.emptyNotice}>
@@ -105,17 +94,56 @@ export default async function LessonDetailPage({
         </div>
       )}
 
-      {/* Descripción y enlaces descargables de Canva / Notion */}
-      {(lesson.description || hasResources) && (
-        <section className={styles.card} aria-label="Material de la clase">
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
+      <div className={styles.actionBar}>
+        <div className={styles.navSide}>
+          {syllabusNav.prev ? (
+            <Link
+              href={syllabusNav.prev.href}
+              className={styles.navStepBtn}
+              title={syllabusNav.prev.title}
+            >
+              <ArrowLeft size={15} strokeWidth={2} />
+              <span>Anterior</span>
+            </Link>
+          ) : (
+            <span className={styles.navPlaceholder} aria-hidden="true" />
+          )}
+        </div>
 
-          <span className={styles.cardKicker}>
-            <FolderOpen size={14} strokeWidth={2.2} />
-            Recursos y guía
-          </span>
-          <h2 className={styles.cardTitle}>Material de la clase</h2>
+        <LessonCompleteButton
+          lessonId={lesson.id}
+          initialCompleted={Boolean(progress?.completed)}
+        />
+
+        <div className={styles.navSide}>
+          {syllabusNav.next ? (
+            <Link
+              href={syllabusNav.next.href}
+              className={styles.navNextBtn}
+              title={syllabusNav.next.title}
+            >
+              <span>
+                {syllabusNav.next.type === 'quiz'
+                  ? 'Ir a evaluación'
+                  : 'Siguiente'}
+              </span>
+              <ArrowRight size={15} strokeWidth={2} />
+            </Link>
+          ) : (
+            <Link href="/curso/aula" className={styles.navNextBtn}>
+              <span>Finalizar</span>
+              <ArrowRight size={15} strokeWidth={2} />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {(lesson.description || hasResources) && (
+        <section className={styles.card} aria-label="Recursos de la clase">
+          <h2 className={styles.cardTitle}>
+            <FolderOpen size={17} strokeWidth={2} />
+            Recursos
+          </h2>
 
           {lesson.description && (
             <p className={styles.bodyText}>{lesson.description}</p>
@@ -128,10 +156,10 @@ export default async function LessonDetailPage({
                   href={lesson.canva_template_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${styles.resourceBtn} ${styles.resourceBtnFuchsia}`}
+                  className={styles.resourceBtn}
                 >
-                  <ExternalLink size={14} strokeWidth={2.2} />
-                  Usar plantilla en Canva
+                  <ExternalLink size={14} strokeWidth={2} />
+                  Plantilla en Canva
                 </a>
               )}
               {lesson.notion_template_url && (
@@ -139,10 +167,10 @@ export default async function LessonDetailPage({
                   href={lesson.notion_template_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${styles.resourceBtn} ${styles.resourceBtnNavy}`}
+                  className={styles.resourceBtn}
                 >
-                  <ExternalLink size={14} strokeWidth={2.2} />
-                  Duplicar plantilla en Notion
+                  <ExternalLink size={14} strokeWidth={2} />
+                  Plantilla en Notion
                 </a>
               )}
               {lesson.extra_resource_url && (
@@ -150,9 +178,9 @@ export default async function LessonDetailPage({
                   href={lesson.extra_resource_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${styles.resourceBtn} ${styles.resourceBtnGhost}`}
+                  className={styles.resourceBtn}
                 >
-                  <ExternalLink size={14} strokeWidth={2.2} />
+                  <ExternalLink size={14} strokeWidth={2} />
                   Recurso adicional
                 </a>
               )}
@@ -161,17 +189,15 @@ export default async function LessonDetailPage({
         </section>
       )}
 
-      {/* Tarea práctica */}
       {lesson.homework_instructions && (
         <section
           className={`${styles.card} ${styles.homeworkCard}`}
           aria-label="Tarea práctica"
         >
-          <span className={styles.cardKicker}>
-            <ClipboardList size={14} strokeWidth={2.2} />
-            Acción recomendada
-          </span>
-          <h2 className={styles.cardTitle}>Tarea práctica</h2>
+          <h2 className={styles.cardTitle}>
+            <ClipboardList size={17} strokeWidth={2} />
+            Tarea práctica
+          </h2>
           <p className={styles.bodyText}>{lesson.homework_instructions}</p>
         </section>
       )}

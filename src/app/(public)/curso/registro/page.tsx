@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
   getPublishedCourseBySlug,
   getPublishedCourses,
 } from '@/lib/courses/queries';
 import { CourseFlowShell } from '@/components/course/CourseFlowShell';
-import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/course/CourseFlow.module.scss';
 
 export const dynamic = 'force-dynamic';
@@ -44,28 +44,18 @@ export default async function CourseRegistrationIndexPage({
   return (
     <CourseFlowShell
       currentStep={1}
-      kicker="Academia · ZAGA"
       title="Inscripciones cerradas"
-      summary="No hay cursos publicados en este momento. Escríbenos si quieres entrar en lista de espera para la próxima apertura."
+      subtitle="No hay cursos disponibles en este momento."
     >
       <div className={styles.centeredWrap}>
         <div className={styles.mainCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-          <span className={styles.cardKicker}>Lista de espera</span>
-          <h2 className={styles.cardTitle}>
-            Próxima edición en preparación
-            <span className={styles.accentDot}>.</span>
-          </h2>
-          <p className={styles.cardSub}>
-            Déjanos tus datos en contacto y te avisamos apenas abramos nuevos
-            cupos.
+          <h2 className={styles.sectionHeading}>Lista de espera</h2>
+          <p className={styles.sectionSub}>
+            Escríbenos para avisarte apenas abramos nuevos cupos.
           </p>
-          <KineticButton
-            href="/contacto?servicio=curso-ia"
-            label="Ir a contacto"
-            variant="fuchsia"
-          />
+          <Link href="/contacto?servicio=curso-ia" className={styles.primaryBtn}>
+            Ir a contacto
+          </Link>
         </div>
       </div>
     </CourseFlowShell>

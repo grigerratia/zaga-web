@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Check } from 'lucide-react';
 import {
@@ -8,7 +9,6 @@ import {
 } from '@/lib/courses/queries';
 import { CourseFlowShell } from '@/components/course/CourseFlowShell';
 import { RegistrationForm } from '@/components/public/RegistrationForm';
-import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/course/CourseFlow.module.scss';
 
 export const dynamic = 'force-dynamic';
@@ -27,15 +27,14 @@ export async function generateMetadata({
 
   return {
     title: `Inscripción: ${course.title} | ZAGA Estudio Creativo`,
-    description: `Reserva tu cupo en ${course.title} de ZAGA Estudio Creativo.`,
+    description: `Inscríbete en ${course.title} de ZAGA Estudio Creativo.`,
   };
 }
 
 const INCLUDES = [
-  'Acceso vitalicio a todos los módulos grabados',
-  'Plantillas operativas listas para usar en Notion',
-  'Material descargable y recursos prácticos',
-  'Actualizaciones futuras sin pagos adicionales',
+  'Clases grabadas con acceso de por vida',
+  'Plantillas y recursos descargables',
+  'Actualizaciones incluidas',
 ];
 
 export default async function CourseSlugRegistrationPage({
@@ -60,30 +59,20 @@ export default async function CourseSlugRegistrationPage({
     return (
       <CourseFlowShell
         currentStep={1}
-        kicker="Academia · ZAGA"
         title="Cupos completos"
-        summary={`Los cupos de esta edición para "${course.title}" se han completado. Déjanos tus datos para avisarte en la próxima apertura.`}
+        subtitle={`Los cupos de esta edición para "${course.title}" se agotaron.`}
         backHref={`/curso/${course.slug}`}
         backLabel="Volver al curso"
       >
         <div className={styles.centeredWrap}>
           <div className={styles.mainCard}>
-            <span className={styles.cornerTL} aria-hidden="true" />
-            <span className={styles.cornerBR} aria-hidden="true" />
-            <span className={styles.cardKicker}>Lista de espera</span>
-            <h2 className={styles.cardTitle}>
-              Próxima edición en preparación
-              <span className={styles.accentDot}>.</span>
-            </h2>
-            <p className={styles.cardSub}>
-              Déjanos tus datos en contacto y te avisamos apenas abramos nuevos
-              cupos.
+            <h2 className={styles.sectionHeading}>Lista de espera</h2>
+            <p className={styles.sectionSub}>
+              Déjanos tus datos y te avisamos cuando abramos nuevos cupos.
             </p>
-            <KineticButton
-              href="/contacto?servicio=curso-ia"
-              label="Ir a contacto"
-              variant="fuchsia"
-            />
+            <Link href="/contacto?servicio=curso-ia" className={styles.primaryBtn}>
+              Ir a contacto
+            </Link>
           </div>
         </div>
       </CourseFlowShell>
@@ -93,12 +82,11 @@ export default async function CourseSlugRegistrationPage({
   return (
     <CourseFlowShell
       currentStep={1}
-      kicker="Paso 01 · Inscripción"
-      title="Reserva tu cupo"
-      summary={
+      title="Inscripción"
+      subtitle={
         <>
-          Completa tus datos para registrarte en <strong>{course.title}</strong>{' '}
-          y ver las instrucciones de pago en el siguiente paso.
+          Completa tus datos para ver las instrucciones de pago de{' '}
+          <strong>{course.title}</strong>.
         </>
       }
       backHref={`/curso/${course.slug}`}
@@ -106,23 +94,16 @@ export default async function CourseSlugRegistrationPage({
     >
       <div className={styles.splitGrid}>
         <div className={styles.mainCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-
-          <span className={styles.cardKicker}>Datos del estudiante</span>
-          <h2 className={styles.cardTitle}>
-            Tu registro<span className={styles.accentDot}>.</span>
-          </h2>
-          <p className={styles.cardSub}>
-            Usaremos este correo para enviarte tu enlace de activación al Aula
-            Virtual.
+          <h2 className={styles.sectionHeading}>Tus datos</h2>
+          <p className={styles.sectionSub}>
+            A este correo enviaremos tu acceso al Aula Virtual.
           </p>
 
           <RegistrationForm courseId={course.id} />
         </div>
 
         <aside className={styles.summaryAside} aria-label="Resumen del curso">
-          <span className={styles.summaryKicker}>Resumen de inscripción</span>
+          <span className={styles.summaryLabel}>Resumen</span>
           <h3 className={styles.summaryCourseTitle}>{course.title}</h3>
 
           <div className={styles.priceBlock}>
@@ -143,7 +124,7 @@ export default async function CourseSlugRegistrationPage({
             )}
 
             <span className={styles.priceCaption}>
-              Pago único · Acceso de por vida
+              Pago único · Acceso vitalicio
               {spotsRemaining !== null ? ` · Quedan ${spotsRemaining} cupos` : ''}
             </span>
           </div>

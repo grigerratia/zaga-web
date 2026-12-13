@@ -30,7 +30,7 @@ export function LessonCompleteButton({
         setCompleted(nextState);
         router.refresh();
       } else {
-        setError(res.error ?? 'No se pudo actualizar el progreso.');
+        setError(res.error ?? 'No se pudo actualizar.');
       }
     } catch {
       setError('Error de conexión. Intenta de nuevo.');
@@ -40,7 +40,7 @@ export function LessonCompleteButton({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem' }}>
+    <div className={styles.completeWrap}>
       <button
         type="button"
         onClick={handleToggle}
@@ -56,10 +56,10 @@ export function LessonCompleteButton({
         ) : (
           <Circle size={16} strokeWidth={2} />
         )}
-        <span>{completed ? 'Clase completada' : 'Marcar como vista'}</span>
+        <span>{completed ? 'Completada' : 'Marcar como vista'}</span>
       </button>
       {error && (
-        <span role="alert" style={{ fontSize: '0.78rem', color: '#f0325a' }}>
+        <span role="alert" className={styles.errorMsg}>
           {error}
         </span>
       )}

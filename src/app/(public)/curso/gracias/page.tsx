@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { CourseFlowShell } from '@/components/course/CourseFlowShell';
-import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/course/CourseFlow.module.scss';
 
 export const metadata: Metadata = {
@@ -13,19 +13,19 @@ export const metadata: Metadata = {
 
 const NEXT_STEPS = [
   {
-    num: '01',
-    title: 'Verificación de comprobante',
-    desc: 'Nuestro equipo valida tu pago recibido por WhatsApp en el menor tiempo posible.',
+    num: '1',
+    title: 'Validamos tu pago',
+    desc: 'Revisamos tu comprobante de WhatsApp a la brevedad.',
   },
   {
-    num: '02',
-    title: 'Correo con enlace personal',
-    desc: 'Te llegará un correo automático para crear tu contraseña segura y activar tu cuenta.',
+    num: '2',
+    title: 'Revisa tu correo',
+    desc: 'Te llegará un enlace para crear tu contraseña de acceso.',
   },
   {
-    num: '03',
-    title: 'Acceso inmediato al Aula Virtual',
-    desc: 'Entras con tu correo y clave a todos los módulos, plantillas en Notion y evaluaciones.',
+    num: '3',
+    title: 'Entra al Aula Virtual',
+    desc: 'Inicia sesión con tu correo y clave para ver las clases.',
   },
 ];
 
@@ -33,28 +33,22 @@ export default function CourseThanksPage() {
   return (
     <CourseFlowShell
       currentStep={3}
-      kicker="Paso 03 · Confirmación"
       title="Registro recibido"
-      summary="Tu cupo ya quedó apartado. En cuanto validemos tu comprobante activaremos tu acceso al Aula Virtual de ZAGA."
+      subtitle="Tu cupo está apartado."
       backHref="/"
       backLabel="Volver al inicio"
     >
       <div className={styles.centeredWrap}>
         <div className={styles.mainCard}>
-          <span className={styles.cornerTL} aria-hidden="true" />
-          <span className={styles.cornerBR} aria-hidden="true" />
-
           <div className={styles.thanksTop}>
             <span className={styles.thanksBadge} aria-hidden="true">
-              <Check size={22} strokeWidth={2.4} />
+              <Check size={20} strokeWidth={2.5} />
             </span>
             <div>
-              <span className={styles.cardKicker} style={{ marginBottom: 0 }}>
-                Solicitud confirmada
-              </span>
-              <h2 className={styles.cardTitle} style={{ marginBottom: 0 }}>
-                ¿Qué sigue ahora<span className={styles.accentDot}>?</span>
-              </h2>
+              <h2 className={styles.sectionHeading}>Qué sigue ahora</h2>
+              <p className={styles.sectionSub} style={{ marginBottom: 0 }}>
+                Activaremos tu acceso apenas validemos el pago.
+              </p>
             </div>
           </div>
 
@@ -70,13 +64,13 @@ export default function CourseThanksPage() {
             ))}
           </ol>
 
-          <div className={styles.thanksActions}>
-            <KineticButton
-              href="/login"
-              label="Ir al Aula Virtual"
-              variant="fuchsia"
-            />
-            <KineticButton href="/" label="Volver al inicio" variant="navy" />
+          <div className={styles.actionsRow}>
+            <Link href="/login" className={styles.primaryBtn}>
+              Ir a iniciar sesión
+            </Link>
+            <Link href="/" className={styles.secondaryBtn}>
+              Volver al inicio
+            </Link>
           </div>
         </div>
       </div>

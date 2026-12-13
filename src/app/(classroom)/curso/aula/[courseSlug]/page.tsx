@@ -1,6 +1,6 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireCourseAccess } from '@/lib/auth/guards';
-import { KineticButton } from '@/components/ui/KineticButton';
 import styles from '@/components/classroom/ClassroomShell.module.scss';
 
 export default async function CourseIndexPage({
@@ -55,18 +55,11 @@ export default async function CourseIndexPage({
 
   return (
     <div className={styles.emptyStateCard}>
-      <span className={styles.cornerTL} aria-hidden="true" />
-      <span className={styles.cornerBR} aria-hidden="true" />
       <h2>Contenido en preparación</h2>
-      <p>
-        Este curso aún no tiene clases publicadas. Muy pronto verás los módulos
-        disponibles aquí.
-      </p>
-      <KineticButton
-        href="/curso/aula"
-        label="Volver a mis cursos"
-        variant="navy"
-      />
+      <p>Este curso aún no tiene clases publicadas.</p>
+      <Link href="/curso/aula" className={styles.emptyActionBtn}>
+        Volver a mis cursos
+      </Link>
     </div>
   );
 }

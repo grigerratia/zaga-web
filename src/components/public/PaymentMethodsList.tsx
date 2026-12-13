@@ -32,8 +32,8 @@ export function PaymentMethodsList({
   if (methods.length === 0) {
     return (
       <div className={styles.emptyMethods}>
-        Escríbenos directamente por WhatsApp con el botón de abajo y te
-        enviamos los datos bancarios actualizados al instante.
+        Usa el botón de WhatsApp de abajo y te enviamos los datos de pago de
+        inmediato.
       </div>
     );
   }
@@ -45,10 +45,7 @@ export function PaymentMethodsList({
         return (
           <div key={`${method.name}-${i}`} className={styles.methodRow}>
             <div className={styles.methodInfo}>
-              <strong className={styles.methodName}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-                {method.name}
-              </strong>
+              <strong className={styles.methodName}>{method.name}</strong>
               <p className={styles.methodDetails}>{method.details}</p>
             </div>
 
@@ -59,12 +56,12 @@ export function PaymentMethodsList({
             >
               {isCopied ? (
                 <>
-                  <Check size={13} strokeWidth={2.4} />
+                  <Check size={14} strokeWidth={2.4} />
                   Copiado
                 </>
               ) : (
                 <>
-                  <Copy size={13} strokeWidth={2} />
+                  <Copy size={14} strokeWidth={2} />
                   Copiar
                 </>
               )}
