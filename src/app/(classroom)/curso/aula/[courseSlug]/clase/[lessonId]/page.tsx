@@ -90,7 +90,11 @@ export default async function LessonDetailPage({
       ) : (
         <div className={styles.emptyNotice}>
           <VideoOff size={18} strokeWidth={2} />
-          <span>Esta clase aún no tiene video asignado.</span>
+          <span>
+            {lesson.bunny_video_id && isSuperadmin
+              ? 'El video tiene ID asignado, pero faltan credenciales de firma de Bunny Stream en el servidor.'
+              : 'Esta clase aún no tiene video asignado.'}
+          </span>
         </div>
       )}
 
