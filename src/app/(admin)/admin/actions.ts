@@ -982,7 +982,10 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
         return { ok: false, error: 'No se pudo verificar la cuenta existente.' };
       }
 
-      const targetAccess = resolveAdminAccess(targetUserRes.user);
+      const targetAccess = resolveAdminAccess(
+        targetUserRes.user,
+        existingProfile.role
+      );
       if (targetAccess.isMaster) {
         return {
           ok: false,
@@ -1132,7 +1135,7 @@ export async function updateAdminPermissionsAction(
       return { ok: false, error: 'Administrador no encontrado.' };
     }
 
-    const targetAccess = resolveAdminAccess(targetRes.user);
+    const targetAccess = resolveAdminAccess(targetRes.user, 'superadmin');
     if (targetAccess.isMaster) {
       return {
         ok: false,
@@ -1235,7 +1238,7 @@ export async function revokeAdminAction(
     const admin = createAdminClient();
     const { data: targetRes } = await admin.auth.admin.getUserById(profileId);
     if (targetRes?.user) {
-      const targetAccess = resolveAdminAccess(targetRes.user);
+      const targetAccess = resolveAdminAccess(targetRes.user, 'superadmin');
       if (targetAccess.isMaster) {
         return {
           ok: false,

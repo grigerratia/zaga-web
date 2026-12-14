@@ -68,9 +68,19 @@ export interface AdminAccess {
 
 const VALID_PERMISSIONS = new Set<string>(ALL_ADMIN_PERMISSIONS);
 
-export function resolveAdminAccess(user?: {
-  app_metadata?: Record<string, unknown>;
-} | null): AdminAccess {
+export function resolveAdminAccess(
+  user?: {
+    app_metadata?: Record<string, unknown>;
+  } | null,
+  profileRole?: string
+): AdminAccess {
+  if (profileRole !== undefined && profileRole !== 'superadmin') {
+    return {
+      isMaster: false,
+      permissions: [],
+    };
+  }
+
   const meta = user?.app_metadata;
 
   if (meta?.zaga_is_master === true) {
@@ -91,9 +101,9 @@ export function resolveAdminAccess(user?: {
     };
   }
 
-  // Fallback seguro para superadmins previos a este sistema granular
+  // Fallback seguro para cuentas superadmin previas sin zaga_admin_permissions explícito (nunca Master)
   return {
-    isMaster: true,
+    isMaster: false,
     permissions: [...ALL_ADMIN_PERMISSIONS],
   };
 }
