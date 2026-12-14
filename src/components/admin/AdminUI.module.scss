@@ -777,6 +777,32 @@
   }
 }
 
+.btnIconDangerSm {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 0;
+  background-color: rgba($fuchsia, 0.1);
+  color: $fuchsia;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover:not(:disabled) {
+    background-color: $fuchsia;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
 .formFooterRow {
   display: flex;
   justify-content: space-between;

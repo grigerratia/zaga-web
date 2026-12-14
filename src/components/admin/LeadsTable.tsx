@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
-import { updateLeadStatusAction } from '@/app/(admin)/admin/actions';
+import { AlertCircle, ChevronDown, Loader2, Search, Trash2 } from 'lucide-react';
+import {
+  deleteLeadAction,
+  updateLeadStatusAction,
+} from '@/app/(admin)/admin/actions';
 import styles from './AdminUI.module.scss';
 
 export interface Lead {
@@ -71,6 +74,24 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
       router.refresh();
     } catch {
       setErrorMsg('Error de conexión al actualizar el contacto.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleDelete(lead: Lead) {
+    if (!confirm(`¿Eliminar el mensaje de ${lead.full_name}?`)) return;
+    setUpdatingId(lead.id);
+    setErrorMsg(null);
+    try {
+      const res = await deleteLeadAction(lead.id);
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setErrorMsg('Error de conexión al eliminar el mensaje.');
     } finally {
       setUpdatingId(null);
     }
@@ -177,37 +198,50 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
                       </span>
                     </td>
                     <td>
-                      <div className={styles.inlineSelectWrap}>
-                        <select
+                      <div className={styles.inlineActions}>
+                        <div className={styles.inlineSelectWrap}>
+                          <select
+                            disabled={isUpdating}
+                            value={lead.status}
+                            onChange={(e) =>
+                              handleStatusChange(
+                                lead.id,
+                                e.target.value as Lead['status']
+                              )
+                            }
+                            className={styles.inlineSelect}
+                            aria-label={`Estado de ${lead.full_name}`}
+                          >
+                            <option value="new">Nuevo</option>
+                            <option value="contacted">Contactado</option>
+                            <option value="closed">Cerrado</option>
+                          </select>
+                          {isUpdating ? (
+                            <Loader2
+                              size={13}
+                              strokeWidth={2.2}
+                              className={`${styles.inlineSelectIcon} ${styles.spinIcon}`}
+                            />
+                          ) : (
+                            <ChevronDown
+                              size={13}
+                              strokeWidth={2.2}
+                              className={styles.inlineSelectIcon}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
                           disabled={isUpdating}
-                          value={lead.status}
-                          onChange={(e) =>
-                            handleStatusChange(
-                              lead.id,
-                              e.target.value as Lead['status']
-                            )
-                          }
-                          className={styles.inlineSelect}
-                          aria-label={`Estado de ${lead.full_name}`}
+                          onClick={() => void handleDelete(lead)}
+                          className={styles.btnIconDangerSm}
+                          aria-label={`Eliminar mensaje de ${lead.full_name}`}
+                          title="Eliminar mensaje"
                         >
-                          <option value="new">Nuevo</option>
-                          <option value="contacted">Contactado</option>
-                          <option value="closed">Cerrado</option>
-                        </select>
-                        {isUpdating ? (
-                          <Loader2
-                            size={13}
-                            strokeWidth={2.2}
-                            className={`${styles.inlineSelectIcon} ${styles.spinIcon}`}
-                          />
-                        ) : (
-                          <ChevronDown
-                            size={13}
-                            strokeWidth={2.2}
-                            className={styles.inlineSelectIcon}
-                            aria-hidden="true"
-                          />
-                        )}
+                          <Trash2 size={14} strokeWidth={2} />
+                        </button>
                       </div>
                     </td>
                   </tr>

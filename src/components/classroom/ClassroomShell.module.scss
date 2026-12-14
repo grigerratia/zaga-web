@@ -459,14 +459,76 @@
 .navGroup {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
 }
 
-.moduleHeading {
-  padding: 0.25rem 0.6rem 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+.moduleHeaderBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 0.75rem;
+  border: none;
+  border-radius: 0;
+  background-color: #eef1f9;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+
+  &:hover {
+    background-color: #e3e8f6;
+  }
+}
+
+.moduleHeaderLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.moduleNumBadge {
+  flex-shrink: 0;
+  font-family: $font-display;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: $fuchsia;
+  margin-top: 0.12rem;
+}
+
+.moduleTitleStack {
+  min-width: 0;
+}
+
+.moduleHeadingTitle {
+  display: block;
+  font-family: $font-display;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: $navy;
+}
+
+.moduleHeadingMeta {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: $ink-muted;
+}
+
+.moduleChevron {
+  flex-shrink: 0;
+  color: $navy;
+}
+
+.moduleItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-left: 0.45rem;
+  margin-top: 0.15rem;
 }
 
 .navItem {

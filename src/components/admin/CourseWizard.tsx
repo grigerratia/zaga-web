@@ -18,6 +18,8 @@ import {
   Copy,
   Edit3,
   ExternalLink,
+  Eye,
+  EyeOff,
   Plus,
   TextCursorInput,
   ToggleLeft,
@@ -35,6 +37,7 @@ import {
   reorderLessonsAction,
   reorderModulesAction,
   reorderQuizQuestionsAction,
+  toggleCoursePublishedAction,
   updateModuleAction,
   updateQuizAction,
   upsertCourseAction,
@@ -847,6 +850,54 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     return Math.ceil((pct / 100) * total);
   }, [sortedQuestions.length, editQuizPassing]);
 
+  const [hubBusyId, setHubBusyId] = useState<string | null>(null);
+
+  async function handleToggleHubPublished(course: WizardCourse) {
+    setHubBusyId(course.id);
+    setFeedback(null);
+    try {
+      const res = await toggleCoursePublishedAction(
+        course.id,
+        !course.is_published
+      );
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setFeedback({ type: 'ok', text: res.message ?? 'Estado actualizado.' });
+      router.refresh();
+    } catch {
+      setFeedback({ type: 'err', text: 'Error al cambiar el estado del curso.' });
+    } finally {
+      setHubBusyId(null);
+    }
+  }
+
+  async function handleDeleteHubCourse(course: WizardCourse) {
+    if (
+      !confirm(
+        `¿Eliminar «${course.title}», sus módulos, clases y pruebas? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    setHubBusyId(course.id);
+    setFeedback(null);
+    try {
+      const res = await deleteCourseAction(course.id);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setFeedback({ type: 'ok', text: res.message ?? 'Curso eliminado.' });
+      router.refresh();
+    } catch {
+      setFeedback({ type: 'err', text: 'Error al eliminar el curso.' });
+    } finally {
+      setHubBusyId(null);
+    }
+  }
+
   // =========================================================================
   // VISTA INICIAL: HUB DE CURSOS
   // =========================================================================
@@ -867,6 +918,30 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
             Crear nuevo curso
           </button>
         </div>
+
+        <AnimatePresence mode="wait">
+          {feedback && (
+            <motion.div
+              key={`${feedback.type}-${feedback.text}`}
+              className={`${ui.alert} ${
+                feedback.type === 'ok' ? ui.alertOk : ''
+              }`}
+              style={{ marginBottom: 0 }}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.24, ease: EASE_ZAGA }}
+              role={feedback.type === 'err' ? 'alert' : 'status'}
+            >
+              {feedback.type === 'ok' ? (
+                <CheckCircle2 size={17} strokeWidth={2} />
+              ) : (
+                <AlertCircle size={17} strokeWidth={2} />
+              )}
+              <div className={ui.alertBody}>{feedback.text}</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {courses.length === 0 ? (
           <div className={ui.panelCard}>
@@ -898,6 +973,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                 (acc, m) => acc + (m.quizzes?.length ?? 0),
                 0
               );
+              const busy = hubBusyId === c.id;
 
               return (
                 <article key={c.id} className={styles.courseTile}>
@@ -920,18 +996,20 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                             : styles.statusDraft
                         }`}
                       >
-                        {c.is_published ? 'Publicado' : 'Borrador'}
+                        {c.is_published ? 'Publicado' : 'Desactivado'}
                       </span>
 
-                      <a
-                        href={`/curso/${c.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.tileExternalLink}
-                      >
-                        Ver web
-                        <ExternalLink size={12} strokeWidth={2} />
-                      </a>
+                      {c.is_published && (
+                        <a
+                          href={`/curso/${c.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.tileExternalLink}
+                        >
+                          Ver web
+                          <ExternalLink size={12} strokeWidth={2} />
+                        </a>
+                      )}
                     </div>
 
                     <h3>{c.title}</h3>
@@ -945,21 +1023,59 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                       <strong>${c.launch_price} USD</strong>
                     </div>
 
-                    <div className={styles.tileActions}>
-                      <button
-                        type="button"
-                        onClick={() => openExistingCourse(c, 1)}
-                        className={ui.btnSmGhost}
-                      >
-                        Editar datos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openExistingCourse(c, 3)}
-                        className={ui.btnSmNavy}
-                      >
-                        Clases y pruebas
-                      </button>
+                    <div className={styles.tileFooterControls}>
+                      <div className={styles.tileActions}>
+                        <button
+                          type="button"
+                          onClick={() => openExistingCourse(c, 1)}
+                          className={ui.btnSmGhost}
+                        >
+                          Editar datos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openExistingCourse(c, 3)}
+                          className={ui.btnSmNavy}
+                        >
+                          Clases y pruebas
+                        </button>
+                      </div>
+
+                      <div className={styles.tileSecondaryActions}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleToggleHubPublished(c)}
+                          className={ui.btnSmGhost}
+                          style={{
+                            flex: 1,
+                            justifyContent: 'center',
+                            gap: '0.35rem',
+                          }}
+                        >
+                          {c.is_published ? (
+                            <>
+                              <EyeOff size={13} strokeWidth={2} />
+                              Desactivar
+                            </>
+                          ) : (
+                            <>
+                              <Eye size={13} strokeWidth={2} />
+                              Publicar
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDeleteHubCourse(c)}
+                          className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                          aria-label={`Eliminar curso ${c.title}`}
+                          title="Eliminar curso"
+                        >
+                          <Trash2 size={14} strokeWidth={2} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -1286,32 +1402,6 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
               Añade, renombra o reordena los bloques principales del programa.
             </p>
 
-            <div className={styles.inlineAddRow}>
-              <div className={`${styles.underlineField} ${styles.inlineAddGrow}`}>
-                <input
-                  className={`${styles.zenInput} ${styles.zenInputMd}`}
-                  value={newModuleTitle}
-                  onChange={(e) => setNewModuleTitle(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddModule();
-                    }
-                  }}
-                  placeholder="Nombre del nuevo módulo..."
-                />
-              </div>
-              <button
-                type="button"
-                disabled={savingModule || !newModuleTitle.trim()}
-                onClick={handleAddModule}
-                className={ui.btnNavy}
-              >
-                <Plus size={15} strokeWidth={2.2} />
-                Añadir
-              </button>
-            </div>
-
             {sortedModules.length > 0 && (
               <div className={styles.itemsList}>
                 {sortedModules.map((mod, idx) => {
@@ -1418,6 +1508,32 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
               </div>
             )}
 
+            <div className={styles.inlineAddRow}>
+              <div className={`${styles.underlineField} ${styles.inlineAddGrow}`}>
+                <input
+                  className={`${styles.zenInput} ${styles.zenInputMd}`}
+                  value={newModuleTitle}
+                  onChange={(e) => setNewModuleTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddModule();
+                    }
+                  }}
+                  placeholder="Nombre del nuevo módulo..."
+                />
+              </div>
+              <button
+                type="button"
+                disabled={savingModule || !newModuleTitle.trim()}
+                onClick={handleAddModule}
+                className={ui.btnNavy}
+              >
+                <Plus size={15} strokeWidth={2.2} />
+                Añadir
+              </button>
+            </div>
+
             <div className={styles.editorBottom}>
               <button
                 type="button"
@@ -1449,109 +1565,139 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
             {!lessonFlowOpen ? (
               <>
-                <h2 className={styles.prompt}>Clases por módulo</h2>
-                <div className={styles.pillTabs}>
-                  {sortedModules.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => setActiveModuleId(mod.id)}
-                      className={`${styles.pillTab} ${
-                        effectiveModuleId === mod.id ? styles.active : ''
-                      }`}
-                    >
-                      M{mod.position}. {mod.title} ({mod.lessons?.length ?? 0})
-                    </button>
-                  ))}
-                </div>
+                <h2 className={styles.prompt} style={{ marginBottom: '1.35rem' }}>
+                  Clases por módulo
+                </h2>
 
-                {currentModule && (
-                  <>
-                    {sortedLessons.length > 0 && (
-                      <div className={styles.itemsList}>
-                        {sortedLessons.map((lesson, idx) => (
-                          <div key={lesson.id} className={styles.itemRow}>
-                            <div>
-                              <strong>
-                                {String(lesson.position).padStart(2, '0')}.{' '}
-                                {lesson.title}
-                              </strong>
-                              <div className={styles.metaChips}>
-                                <span
-                                  className={`${styles.metaChip} ${
-                                    lesson.bunny_video_id ? styles.metaChipOk : ''
-                                  }`}
+                <div className={styles.moduleWorkspace}>
+                  <aside className={styles.moduleRail} aria-label="Módulos del curso">
+                    <span className={styles.moduleRailLabel}>Módulos</span>
+                    {sortedModules.map((mod) => {
+                      const count = mod.lessons?.length ?? 0;
+                      return (
+                        <button
+                          key={mod.id}
+                          type="button"
+                          onClick={() => setActiveModuleId(mod.id)}
+                          className={`${styles.moduleRailBtn} ${
+                            effectiveModuleId === mod.id ? styles.active : ''
+                          }`}
+                        >
+                          <span className={styles.moduleRailNum}>
+                            {String(mod.position).padStart(2, '0')}
+                          </span>
+                          <div className={styles.moduleRailInfo}>
+                            <strong className={styles.moduleRailTitle}>
+                              {mod.title}
+                            </strong>
+                            <span className={styles.moduleRailCount}>
+                              {count} {count === 1 ? 'clase' : 'clases'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </aside>
+
+                  {currentModule && (
+                    <div className={styles.moduleMainPanel}>
+                      <div className={styles.modulePanelHeader}>
+                        <h3>
+                          Módulo {String(currentModule.position).padStart(2, '0')} ·{' '}
+                          {currentModule.title}
+                        </h3>
+                        <span>
+                          {sortedLessons.length}{' '}
+                          {sortedLessons.length === 1 ? 'clase' : 'clases'}
+                        </span>
+                      </div>
+
+                      {sortedLessons.length > 0 && (
+                        <div className={styles.itemsList} style={{ marginTop: 0 }}>
+                          {sortedLessons.map((lesson, idx) => (
+                            <div key={lesson.id} className={styles.itemRow}>
+                              <div>
+                                <strong>
+                                  {String(lesson.position).padStart(2, '0')}.{' '}
+                                  {lesson.title}
+                                </strong>
+                                <div className={styles.metaChips}>
+                                  <span
+                                    className={`${styles.metaChip} ${
+                                      lesson.bunny_video_id ? styles.metaChipOk : ''
+                                    }`}
+                                  >
+                                    {lesson.bunny_video_id
+                                      ? 'Video vinculado'
+                                      : 'Sin video'}
+                                  </span>
+                                  {lesson.canva_template_url && (
+                                    <span className={styles.metaChip}>Canva</span>
+                                  )}
+                                  {lesson.notion_template_url && (
+                                    <span className={styles.metaChip}>Notion</span>
+                                  )}
+                                  {lesson.homework_instructions && (
+                                    <span className={styles.metaChip}>Tarea</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className={styles.rowActions}>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtn}
+                                  disabled={idx === 0}
+                                  onClick={() => void handleMoveLesson(idx, -1)}
+                                  aria-label={`Subir clase ${lesson.title}`}
                                 >
-                                  {lesson.bunny_video_id
-                                    ? 'Video vinculado'
-                                    : 'Sin video'}
-                                </span>
-                                {lesson.canva_template_url && (
-                                  <span className={styles.metaChip}>Canva</span>
-                                )}
-                                {lesson.notion_template_url && (
-                                  <span className={styles.metaChip}>Notion</span>
-                                )}
-                                {lesson.homework_instructions && (
-                                  <span className={styles.metaChip}>Tarea</span>
-                                )}
+                                  <ArrowUp size={14} strokeWidth={2} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtn}
+                                  disabled={idx === sortedLessons.length - 1}
+                                  onClick={() => void handleMoveLesson(idx, 1)}
+                                  aria-label={`Bajar clase ${lesson.title}`}
+                                >
+                                  <ArrowDown size={14} strokeWidth={2} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.iconBtn}
+                                  onClick={() => startEditLesson(lesson)}
+                                  aria-label={`Editar clase ${lesson.title}`}
+                                >
+                                  <Edit3 size={14} strokeWidth={2} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                                  onClick={async () => {
+                                    if (!confirm('¿Eliminar esta clase?')) return;
+                                    await deleteLessonAction(lesson.id);
+                                    router.refresh();
+                                  }}
+                                  aria-label={`Eliminar clase ${lesson.title}`}
+                                >
+                                  <Trash2 size={14} strokeWidth={2} />
+                                </button>
                               </div>
                             </div>
-                            <div className={styles.rowActions}>
-                              <button
-                                type="button"
-                                className={styles.iconBtn}
-                                disabled={idx === 0}
-                                onClick={() => void handleMoveLesson(idx, -1)}
-                                aria-label={`Subir clase ${lesson.title}`}
-                              >
-                                <ArrowUp size={14} strokeWidth={2} />
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.iconBtn}
-                                disabled={idx === sortedLessons.length - 1}
-                                onClick={() => void handleMoveLesson(idx, 1)}
-                                aria-label={`Bajar clase ${lesson.title}`}
-                              >
-                                <ArrowDown size={14} strokeWidth={2} />
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.iconBtn}
-                                onClick={() => startEditLesson(lesson)}
-                                aria-label={`Editar clase ${lesson.title}`}
-                              >
-                                <Edit3 size={14} strokeWidth={2} />
-                              </button>
-                              <button
-                                type="button"
-                                className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                                onClick={async () => {
-                                  if (!confirm('¿Eliminar esta clase?')) return;
-                                  await deleteLessonAction(lesson.id);
-                                  router.refresh();
-                                }}
-                                aria-label={`Eliminar clase ${lesson.title}`}
-                              >
-                                <Trash2 size={14} strokeWidth={2} />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      )}
 
-                    <button
-                      type="button"
-                      onClick={startNewLesson}
-                      className={ui.btnNavy}
-                    >
-                      <Plus size={15} strokeWidth={2.2} />
-                      Agregar clase a Módulo {currentModule.position}
-                    </button>
-                  </>
-                )}
+                      <button
+                        type="button"
+                        onClick={startNewLesson}
+                        className={ui.btnNavy}
+                      >
+                        <Plus size={15} strokeWidth={2.2} />
+                        Agregar clase a Módulo {currentModule.position}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <div>
@@ -1731,74 +1877,103 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
             {!questionFlowOpen ? (
               <>
-                <h2 className={styles.prompt}>Pruebas por módulo</h2>
-                <div className={styles.pillTabs}>
-                  {sortedModules.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveModuleId(mod.id);
-                        setSelectedQuizId('');
-                        setQuizDraftForId('');
-                      }}
-                      className={`${styles.pillTab} ${
-                        effectiveModuleId === mod.id ? styles.active : ''
-                      }`}
-                    >
-                      M{mod.position}. {mod.title} ({mod.quizzes?.length ?? 0})
-                    </button>
-                  ))}
-                </div>
+                <h2 className={styles.prompt} style={{ marginBottom: '1.35rem' }}>
+                  Pruebas por módulo
+                </h2>
 
-                {currentModule && (
-                  <>
-                    <div
-                      className={styles.inlineAddRow}
-                      style={{ marginBottom: '1.5rem' }}
-                    >
-                      <div
-                        className={`${styles.underlineField} ${styles.inlineAddGrow}`}
-                      >
-                        <input
-                          className={`${styles.zenInput} ${styles.zenInputMd}`}
-                          value={newQuizTitle}
-                          onChange={(e) => setNewQuizTitle(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              void handleCreateQuiz();
-                            }
+                <div className={styles.moduleWorkspace}>
+                  <aside className={styles.moduleRail} aria-label="Módulos del curso">
+                    <span className={styles.moduleRailLabel}>Módulos</span>
+                    {sortedModules.map((mod) => {
+                      const qCount = mod.quizzes?.length ?? 0;
+                      return (
+                        <button
+                          key={mod.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveModuleId(mod.id);
+                            setSelectedQuizId('');
+                            setQuizDraftForId('');
                           }}
-                          placeholder="Nombre de nueva prueba..."
-                        />
+                          className={`${styles.moduleRailBtn} ${
+                            effectiveModuleId === mod.id ? styles.active : ''
+                          }`}
+                        >
+                          <span className={styles.moduleRailNum}>
+                            {String(mod.position).padStart(2, '0')}
+                          </span>
+                          <div className={styles.moduleRailInfo}>
+                            <strong className={styles.moduleRailTitle}>
+                              {mod.title}
+                            </strong>
+                            <span className={styles.moduleRailCount}>
+                              {qCount} {qCount === 1 ? 'prueba' : 'pruebas'}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </aside>
+
+                  {currentModule && (
+                    <div className={styles.moduleMainPanel}>
+                      <div className={styles.modulePanelHeader}>
+                        <h3>
+                          Módulo {String(currentModule.position).padStart(2, '0')} ·{' '}
+                          {currentModule.title}
+                        </h3>
+                        <span>
+                          {moduleQuizzes.length}{' '}
+                          {moduleQuizzes.length === 1 ? 'prueba' : 'pruebas'}
+                        </span>
                       </div>
 
                       <div
-                        className={`${styles.underlineField} ${styles.inlineScoreInput}`}
+                        className={styles.inlineAddRow}
+                        style={{ marginBottom: '1.5rem' }}
                       >
-                        <input
-                          type="number"
-                          min={1}
-                          max={100}
-                          className={`${styles.zenInput} ${styles.zenInputMd}`}
-                          value={newQuizPassing}
-                          onChange={(e) => setNewQuizPassing(e.target.value)}
-                          title="Nota mínima %"
-                          aria-label="Nota mínima porcentual"
-                        />
-                      </div>
+                        <div
+                          className={`${styles.underlineField} ${styles.inlineAddGrow}`}
+                        >
+                          <input
+                            className={`${styles.zenInput} ${styles.zenInputMd}`}
+                            value={newQuizTitle}
+                            onChange={(e) => setNewQuizTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleCreateQuiz();
+                              }
+                            }}
+                            placeholder="Nombre de nueva prueba..."
+                          />
+                        </div>
 
-                      <button
-                        type="button"
-                        disabled={savingQuiz || !newQuizTitle.trim()}
-                        onClick={() => void handleCreateQuiz()}
-                        className={ui.btnGhost}
-                      >
-                        <Plus size={15} strokeWidth={2.2} />
-                        Crear prueba
-                      </button>
-                    </div>
+                        <div
+                          className={`${styles.underlineField} ${styles.inlineScoreInput}`}
+                        >
+                          <input
+                            type="number"
+                            min={1}
+                            max={100}
+                            className={`${styles.zenInput} ${styles.zenInputMd}`}
+                            value={newQuizPassing}
+                            onChange={(e) => setNewQuizPassing(e.target.value)}
+                            title="Nota mínima %"
+                            aria-label="Nota mínima porcentual"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={savingQuiz || !newQuizTitle.trim()}
+                          onClick={() => void handleCreateQuiz()}
+                          className={ui.btnGhost}
+                        >
+                          <Plus size={15} strokeWidth={2.2} />
+                          Crear prueba
+                        </button>
+                      </div>
 
                     {moduleQuizzes.length > 0 && (
                       <div className={styles.pillTabs}>
@@ -2025,8 +2200,9 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                         </button>
                       </>
                     )}
-                  </>
-                )}
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <div>

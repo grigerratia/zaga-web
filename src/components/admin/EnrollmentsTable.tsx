@@ -12,8 +12,10 @@ import {
   Loader2,
   Mail,
   Search,
+  Trash2,
 } from 'lucide-react';
 import {
+  deleteEnrollmentAction,
   resendStudentAccessAction,
   updateEnrollmentStatusAction,
 } from '@/app/(admin)/admin/actions';
@@ -161,6 +163,37 @@ export function EnrollmentsTable({
       setFeedback({
         type: 'err',
         text: 'Error de conexión al reenviar el acceso.',
+      });
+    } finally {
+      setLoadingId(null);
+    }
+  }
+
+  async function handleDelete(row: EnrollmentRow) {
+    if (
+      !confirm(
+        `¿Eliminar la inscripción de ${row.full_name}? Si tenía acceso a este curso, dejará de verlo en el aula.`
+      )
+    ) {
+      return;
+    }
+
+    setLoadingId(row.id);
+    setFeedback(null);
+    setLastAccessLink(null);
+
+    try {
+      const res = await deleteEnrollmentAction(row.id);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setFeedback({ type: 'ok', text: res.message ?? 'Inscripción eliminada.' });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: 'err',
+        text: 'Error de conexión al eliminar la inscripción.',
       });
     } finally {
       setLoadingId(null);
@@ -408,6 +441,17 @@ export function EnrollmentsTable({
                             Reenviar acceso
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDelete(row)}
+                          className={styles.btnIconDangerSm}
+                          aria-label={`Eliminar inscripción de ${row.full_name}`}
+                          title="Eliminar inscripción"
+                        >
+                          <Trash2 size={14} strokeWidth={2} />
+                        </button>
                       </div>
                     </td>
                   </tr>

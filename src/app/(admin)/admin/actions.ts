@@ -10,6 +10,8 @@ import {
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   deleteBunnyVideo,
+  getBunnyVideoDetails,
+  getSignedEmbedUrl,
   listBunnyVideos,
   type BunnyLibraryVideo,
 } from '@/lib/bunny/stream';
@@ -123,6 +125,43 @@ export async function deleteCourseAction(courseId: string): Promise<ActionResult
     revalidatePath('/curso/aula', 'layout');
     revalidatePath('/');
     return { ok: true, message: 'Curso eliminado.' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function toggleCoursePublishedAction(
+  courseId: string,
+  isPublished: boolean
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin('courses');
+    if (!isUuid(courseId) || typeof isPublished !== 'boolean') {
+      return { ok: false, error: 'Datos de curso inválidos.' };
+    }
+
+    const { data, error } = await supabase
+      .from('courses')
+      .update({ is_published: isPublished })
+      .eq('id', courseId)
+      .select('slug')
+      .single();
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso');
+    if (data?.slug) revalidatePath(`/curso/${data.slug}`);
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
+    revalidatePath('/sitemap.xml');
+
+    return {
+      ok: true,
+      message: isPublished
+        ? 'Curso activado y visible en la web.'
+        : 'Curso desactivado (oculto en la web pública).',
+    };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
   }
@@ -338,6 +377,33 @@ export async function listBunnyVideosAction(): Promise<
         err instanceof Error
           ? err.message
           : 'No se pudo consultar la biblioteca de Bunny.',
+    };
+  }
+}
+
+export async function getBunnyVideoPreviewAction(videoId: string): Promise<
+  ActionResult<{ embedUrl: string | null; video: BunnyLibraryVideo | null }>
+> {
+  try {
+    await requireSuperadmin('courses');
+    if (!isUuid(videoId)) {
+      return { ok: false, error: 'Identificador de video inválido.' };
+    }
+    const video = await getBunnyVideoDetails(videoId);
+    return {
+      ok: true,
+      data: {
+        embedUrl: getSignedEmbedUrl(videoId),
+        video,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'No se pudo cargar la vista previa del video.',
     };
   }
 }
@@ -854,6 +920,35 @@ export async function resendStudentAccessAction(
   }
 }
 
+export async function deleteEnrollmentAction(
+  enrollmentId: string
+): Promise<ActionResult> {
+  try {
+    await requireSuperadmin('students');
+    if (!isUuid(enrollmentId)) {
+      return { ok: false, error: 'Inscripción inválida.' };
+    }
+
+    const admin = createAdminClient();
+    const { error } = await admin
+      .from('enrollments')
+      .delete()
+      .eq('id', enrollmentId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/alumnos');
+    revalidatePath('/admin');
+    revalidatePath('/curso/aula', 'layout');
+    return { ok: true, message: 'Inscripción eliminada.' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error eliminando inscripción',
+    };
+  }
+}
+
 // ============================================================
 // 6. CONFIGURACIÓN GLOBAL Y LEADS DE CONTACTO
 // ============================================================
@@ -905,6 +1000,31 @@ export async function updateLeadStatusAction(
     return { ok: true, message: 'Estado del contacto actualizado.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function deleteLeadAction(leadId: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin('messages');
+    if (!isUuid(leadId)) {
+      return { ok: false, error: 'Mensaje inválido.' };
+    }
+
+    const { error } = await supabase
+      .from('contact_leads')
+      .delete()
+      .eq('id', leadId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/mensajes');
+    revalidatePath('/admin');
+    return { ok: true, message: 'Mensaje eliminado.' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error eliminando mensaje',
+    };
   }
 }
 

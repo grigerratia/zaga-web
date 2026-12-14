@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Circle,
   FileQuestion,
   Home,
@@ -50,8 +52,17 @@ export function CoursePlayerShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsedModuleIds, setCollapsedModuleIds] = useState<string[]>([]);
   const completedSet = new Set(completedLessonIds);
   const passedQuizSet = new Set(passedQuizIds);
+
+  function toggleModule(modId: string) {
+    setCollapsedModuleIds((prev) =>
+      prev.includes(modId)
+        ? prev.filter((id) => id !== modId)
+        : [...prev, modId]
+    );
+  }
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -133,79 +144,125 @@ export function CoursePlayerShell({
         </div>
 
         <nav className={styles.sidebarNav} aria-label="Temario del curso">
-          {modules.map((mod) => (
-            <div key={mod.id} className={styles.navGroup}>
-              <div className={styles.moduleHeading}>
-                {mod.position}. {mod.title}
+          {modules.map((mod) => {
+            const isCollapsed = collapsedModuleIds.includes(mod.id);
+            const modDoneCount = mod.lessons.filter((l) =>
+              completedSet.has(l.id)
+            ).length;
+            const modTotalLessons = mod.lessons.length;
+
+            return (
+              <div key={mod.id} className={styles.navGroup}>
+                <button
+                  type="button"
+                  onClick={() => toggleModule(mod.id)}
+                  aria-expanded={!isCollapsed}
+                  className={styles.moduleHeaderBtn}
+                >
+                  <div className={styles.moduleHeaderLeft}>
+                    <span className={styles.moduleNumBadge}>
+                      {String(mod.position).padStart(2, '0')}
+                    </span>
+                    <div className={styles.moduleTitleStack}>
+                      <strong className={styles.moduleHeadingTitle}>
+                        {mod.title}
+                      </strong>
+                      <small className={styles.moduleHeadingMeta}>
+                        {modTotalLessons > 0
+                          ? `${modDoneCount}/${modTotalLessons} clases`
+                          : 'Sin clases'}
+                      </small>
+                    </div>
+                  </div>
+                  {isCollapsed ? (
+                    <ChevronRight
+                      size={16}
+                      strokeWidth={2.2}
+                      className={styles.moduleChevron}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={2.2}
+                      className={styles.moduleChevron}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+
+                {!isCollapsed && (
+                  <div className={styles.moduleItems}>
+                    {mod.lessons.map((lesson) => {
+                      const href = `/curso/aula/${courseSlug}/clase/${lesson.id}`;
+                      const isActive = pathname === href;
+                      const done = completedSet.has(lesson.id);
+
+                      return (
+                        <Link
+                          key={lesson.id}
+                          href={href}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`${styles.navItem} ${
+                            isActive ? styles.active : ''
+                          }`}
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {done ? (
+                            <CheckCircle2
+                              size={16}
+                              strokeWidth={2}
+                              className={styles.doneIcon}
+                            />
+                          ) : (
+                            <Circle
+                              size={16}
+                              strokeWidth={1.8}
+                              className={styles.pendingIcon}
+                            />
+                          )}
+                          <span>{lesson.title}</span>
+                        </Link>
+                      );
+                    })}
+
+                    {mod.quizzes.map((quiz) => {
+                      const href = `/curso/aula/${courseSlug}/prueba/${quiz.id}`;
+                      const isActive = pathname === href;
+                      const passed = passedQuizSet.has(quiz.id);
+
+                      return (
+                        <Link
+                          key={quiz.id}
+                          href={href}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`${styles.navItem} ${
+                            isActive ? styles.active : ''
+                          }`}
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {passed ? (
+                            <CheckCircle2
+                              size={16}
+                              strokeWidth={2}
+                              className={styles.doneIcon}
+                            />
+                          ) : (
+                            <FileQuestion
+                              size={16}
+                              strokeWidth={2}
+                              className={styles.quizIcon}
+                            />
+                          )}
+                          <span>Evaluación: {quiz.title}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-
-              {mod.lessons.map((lesson) => {
-                const href = `/curso/aula/${courseSlug}/clase/${lesson.id}`;
-                const isActive = pathname === href;
-                const done = completedSet.has(lesson.id);
-
-                return (
-                  <Link
-                    key={lesson.id}
-                    href={href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`${styles.navItem} ${
-                      isActive ? styles.active : ''
-                    }`}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {done ? (
-                      <CheckCircle2
-                        size={16}
-                        strokeWidth={2}
-                        className={styles.doneIcon}
-                      />
-                    ) : (
-                      <Circle
-                        size={16}
-                        strokeWidth={1.8}
-                        className={styles.pendingIcon}
-                      />
-                    )}
-                    <span>{lesson.title}</span>
-                  </Link>
-                );
-              })}
-
-              {mod.quizzes.map((quiz) => {
-                const href = `/curso/aula/${courseSlug}/prueba/${quiz.id}`;
-                const isActive = pathname === href;
-                const passed = passedQuizSet.has(quiz.id);
-
-                return (
-                  <Link
-                    key={quiz.id}
-                    href={href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`${styles.navItem} ${
-                      isActive ? styles.active : ''
-                    }`}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {passed ? (
-                      <CheckCircle2
-                        size={16}
-                        strokeWidth={2}
-                        className={styles.doneIcon}
-                      />
-                    ) : (
-                      <FileQuestion
-                        size={16}
-                        strokeWidth={2}
-                        className={styles.quizIcon}
-                      />
-                    )}
-                    <span>Evaluación: {quiz.title}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className={styles.sidebarFooter}>

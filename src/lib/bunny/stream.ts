@@ -175,3 +175,48 @@ export function getSignedEmbedUrl(
 
   return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(libraryId)}/${encodeURIComponent(videoId)}?token=${token}&expires=${expires}&autoplay=false&preload=true&responsive=true`;
 }
+
+/**
+ * 4. Obtiene los metadatos de un video específico en Bunny Stream para vista previa en Admin.
+ */
+export async function getBunnyVideoDetails(
+  videoId: string
+): Promise<BunnyLibraryVideo | null> {
+  if (!isUuid(videoId)) return null;
+
+  try {
+    const { libraryId, apiKey } = getBunnyConfig();
+    const res = await fetch(
+      `https://video.bunnycdn.com/library/${encodeURIComponent(libraryId)}/videos/${encodeURIComponent(videoId)}`,
+      {
+        headers: { AccessKey: apiKey },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (!res.ok) return null;
+
+    const v = (await res.json()) as {
+      guid?: string;
+      title?: string;
+      length?: number;
+      status?: number;
+      availableResolutions?: string;
+      dateUploaded?: string;
+    };
+
+    if (!v.guid || !isUuid(v.guid)) return null;
+
+    return {
+      guid: v.guid,
+      title: v.title?.trim() || 'Video sin título',
+      length: Number(v.length ?? 0),
+      status: Number(v.status ?? 0),
+      availableResolutions: v.availableResolutions ?? '',
+      dateUploaded: v.dateUploaded ?? '',
+    };
+  } catch {
+    return null;
+  }
+}

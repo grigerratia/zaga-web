@@ -9,10 +9,12 @@ import {
   FolderOpen,
   Loader2,
   RefreshCw,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
   cleanupBunnyVideoAction,
+  getBunnyVideoPreviewAction,
   listBunnyVideosAction,
 } from '@/app/(admin)/admin/actions';
 import type { BunnyLibraryVideo } from '@/lib/bunny/stream';
@@ -37,7 +39,6 @@ export function BunnyVideoUploader({
   currentVideoId,
   onUploaded,
 }: Props) {
-  const [sourceMode, setSourceMode] = useState<'upload' | 'library'>('upload');
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<'idle' | 'uploading' | 'done' | 'error'>(
     currentVideoId ? 'done' : 'idle'
@@ -45,6 +46,11 @@ export function BunnyVideoUploader({
   const [videoId, setVideoId] = useState(currentVideoId ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewMeta, setPreviewMeta] = useState<BunnyLibraryVideo | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const [showLibrary, setShowLibrary] = useState(false);
   const [libraryVideos, setLibraryVideos] = useState<BunnyLibraryVideo[]>([]);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryLoaded, setLibraryLoaded] = useState(false);
@@ -64,6 +70,30 @@ export function BunnyVideoUploader({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!videoId) return;
+    let active = true;
+
+    getBunnyVideoPreviewAction(videoId)
+      .then((res) => {
+        if (!active || !mountedRef.current) return;
+        if (res.ok && res.data) {
+          setPreviewUrl(res.data.embedUrl);
+          setPreviewMeta(res.data.video);
+        } else {
+          setPreviewUrl(null);
+          setPreviewMeta(null);
+        }
+      })
+      .finally(() => {
+        if (active && mountedRef.current) setPreviewLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [videoId]);
 
   async function loadLibrary() {
     setLibraryLoading(true);
@@ -85,18 +115,32 @@ export function BunnyVideoUploader({
     }
   }
 
-  function switchTab(next: 'upload' | 'library') {
-    setSourceMode(next);
-    if (next === 'library' && !libraryLoaded && !libraryLoading) {
+  function handleToggleLibrary() {
+    const next = !showLibrary;
+    setShowLibrary(next);
+    if (next && !libraryLoaded && !libraryLoading) {
       void loadLibrary();
     }
   }
 
   function handleSelectFromLibrary(video: BunnyLibraryVideo) {
+    setPreviewLoading(true);
+    setPreviewMeta(video);
     setVideoId(video.guid);
     setStatus('done');
     setErrorMsg(null);
+    setShowLibrary(false);
     onUploaded(video.guid);
+  }
+
+  function handleRemoveVideo() {
+    setVideoId('');
+    setPreviewUrl(null);
+    setPreviewMeta(null);
+    setPreviewLoading(false);
+    setStatus('idle');
+    setErrorMsg(null);
+    onUploaded('');
   }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -119,6 +163,7 @@ export function BunnyVideoUploader({
     setStatus('uploading');
     setProgress(0);
     setErrorMsg(null);
+    setShowLibrary(false);
 
     let createdVideoId: string | null = null;
 
@@ -173,6 +218,7 @@ export function BunnyVideoUploader({
           }
           tempUploadedRef.current = creds.videoId;
           if (!mountedRef.current) return;
+          setPreviewLoading(true);
           setVideoId(creds.videoId);
           setStatus('done');
           setProgress(100);
@@ -195,69 +241,123 @@ export function BunnyVideoUploader({
 
   return (
     <div className={styles.uploaderWrap}>
-      <div className={styles.sourceSwitchRow} role="tablist" aria-label="Origen del video">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sourceMode === 'upload'}
-          disabled={status === 'uploading'}
-          onClick={() => switchTab('upload')}
-          className={`${styles.sourceSwitchBtn} ${
-            sourceMode === 'upload' ? styles.active : ''
-          }`}
-        >
-          <Upload size={14} strokeWidth={2} />
-          Subir nuevo
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sourceMode === 'library'}
-          disabled={status === 'uploading'}
-          onClick={() => switchTab('library')}
-          className={`${styles.sourceSwitchBtn} ${
-            sourceMode === 'library' ? styles.active : ''
-          }`}
-        >
-          <FolderOpen size={14} strokeWidth={2} />
-          Biblioteca Bunny
-        </button>
-      </div>
-
-      {sourceMode === 'upload' ? (
-        <label
-          className={`${styles.dropzone} ${
-            status === 'uploading' ? styles.dropzoneBusy : ''
-          }`}
-        >
-          <span className={styles.dropzoneIcon} aria-hidden="true">
-            {status === 'uploading' ? (
-              <Loader2 size={22} strokeWidth={2} className={ui.spinIcon} />
-            ) : (
-              <Film size={22} strokeWidth={1.9} />
-            )}
-          </span>
-
+      {status === 'uploading' ? (
+        <div className={styles.dropzoneBusyBox}>
+          <div className={styles.dropzoneIcon} aria-hidden="true">
+            <Loader2 size={22} strokeWidth={2} className={ui.spinIcon} />
+          </div>
           <strong className={styles.dropzoneTitle}>
-            {status === 'uploading'
-              ? `Subiendo a Bunny Stream... ${progress}%`
-              : videoId
-                ? 'Reemplazar video de la clase'
-                : 'Seleccionar video de la clase (MP4 / MOV)'}
+            Subiendo video a Bunny Stream... {progress}%
           </strong>
+          <div className={styles.uploadProgressBlock} style={{ width: '100%' }}>
+            <div className={styles.uploadTrack}>
+              <div
+                className={styles.uploadFill}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : videoId ? (
+        <div className={styles.videoPreviewCard}>
+          <div className={styles.videoPreviewFrame}>
+            {previewUrl ? (
+              <iframe
+                src={previewUrl}
+                title={previewMeta?.title ?? lessonTitle}
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className={styles.videoPreviewPlaceholder}>
+                {previewLoading
+                  ? 'Cargando vista previa...'
+                  : 'Vista previa lista al terminar de procesar en Bunny'}
+              </div>
+            )}
+          </div>
 
-          <small className={styles.dropzoneHint}>
-            Se sube directo a Bunny CDN y se optimiza en resoluciones adaptativas.
-          </small>
+          <div className={styles.videoPreviewMeta}>
+            <div>
+              <strong>{previewMeta?.title ?? 'Video vinculado en Bunny'}</strong>
+              <small>
+                {previewMeta
+                  ? `${formatDuration(previewMeta.length)} · ${
+                      previewMeta.status === 4 ? 'Listo para reproducir' : 'Procesando en Bunny...'
+                    }`
+                  : `ID: ${videoId}`}
+              </small>
+            </div>
 
-          <input
-            type="file"
-            accept="video/*"
-            disabled={status === 'uploading'}
-            onChange={handleFileChange}
-          />
-        </label>
+            <div className={styles.videoPreviewActions}>
+              <label className={styles.videoActionLabel}>
+                <Upload size={13} strokeWidth={2} />
+                Subir otro video
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={handleFileChange}
+                  className={styles.hiddenInput}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={handleToggleLibrary}
+                className={styles.videoActionBtn}
+              >
+                <FolderOpen size={13} strokeWidth={2} />
+                {showLibrary ? 'Cerrar biblioteca' : 'Biblioteca Bunny'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRemoveVideo}
+                className={styles.videoActionDanger}
+                aria-label="Quitar video de la clase"
+              >
+                <Trash2 size={13} strokeWidth={2} />
+                Quitar
+              </button>
+            </div>
+          </div>
+        </div>
       ) : (
+        <>
+          <label className={styles.dropzone}>
+            <span className={styles.dropzoneIcon} aria-hidden="true">
+              <Film size={22} strokeWidth={1.9} />
+            </span>
+
+            <strong className={styles.dropzoneTitle}>
+              Seleccionar video de la clase (MP4 / MOV)
+            </strong>
+
+            <small className={styles.dropzoneHint}>
+              Se sube directo a Bunny CDN con reproductor privado.
+            </small>
+
+            <input
+              type="file"
+              accept="video/*"
+              onChange={handleFileChange}
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={handleToggleLibrary}
+            className={styles.libraryToggleBtn}
+          >
+            <FolderOpen size={14} strokeWidth={2} />
+            {showLibrary
+              ? 'Ocultar Biblioteca Bunny'
+              : 'O elegir un video ya subido de tu Biblioteca Bunny'}
+          </button>
+        </>
+      )}
+
+      {showLibrary && (
         <div className={styles.libraryBox}>
           <div className={styles.libraryHeader}>
             <span>Videos disponibles en tu librería de Bunny</span>
@@ -309,7 +409,7 @@ export function BunnyVideoUploader({
                       </small>
                     </div>
                     <span className={styles.libraryPickTag}>
-                      {selected ? 'Seleccionado' : 'Usar video'}
+                      {selected ? 'En uso' : 'Seleccionar'}
                     </span>
                   </button>
                 );
@@ -319,28 +419,10 @@ export function BunnyVideoUploader({
         </div>
       )}
 
-      {status === 'uploading' && (
-        <div className={styles.uploadProgressBlock}>
-          <div className={styles.uploadProgressMeta}>
-            <span>Transfiriendo archivo</span>
-            <strong>{progress}%</strong>
-          </div>
-          <div className={styles.uploadTrack}>
-            <div
-              className={styles.uploadFill}
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-      )}
-
       {status === 'done' && videoId && (
         <div className={styles.uploadStatusOk} role="status">
           <CheckCircle2 size={16} strokeWidth={2.2} />
-          <span>
-            Video seleccionado — pulsa Guardar clase para confirmar ·{' '}
-            <code>{videoId}</code>
-          </span>
+          <span>Video listo · recuerda pulsar Guardar clase al finalizar.</span>
         </div>
       )}
 
