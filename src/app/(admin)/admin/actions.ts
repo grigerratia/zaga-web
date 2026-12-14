@@ -2,6 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireSuperadmin } from '@/lib/auth/guards';
+import {
+  ALL_ADMIN_PERMISSIONS,
+  resolveAdminAccess,
+  type AdminPermission,
+} from '@/lib/auth/permissions';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   deleteBunnyVideo,
@@ -25,6 +30,7 @@ import {
   quizSchema,
   reorderSchema,
   siteSettingsSchema,
+  updateAdminPermissionsSchema,
   updateModuleSchema,
   updateQuizSchema,
 } from '@/lib/validators/admin';
@@ -62,7 +68,7 @@ export async function upsertCourseAction(
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = courseSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -94,7 +100,7 @@ export async function upsertCourseAction(
 
 export async function deleteCourseAction(courseId: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(courseId)) {
       return { ok: false, error: 'Curso inválido.' };
     }
@@ -127,7 +133,7 @@ export async function deleteCourseAction(courseId: string): Promise<ActionResult
 // ============================================================
 export async function createModuleAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = moduleSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -148,7 +154,7 @@ export async function createModuleAction(input: unknown): Promise<ActionResult> 
 
 export async function updateModuleAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = updateModuleSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -173,7 +179,7 @@ export async function updateModuleAction(input: unknown): Promise<ActionResult> 
 
 export async function reorderModulesAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = reorderSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: 'Orden de módulos inválido.' };
@@ -205,7 +211,7 @@ export async function reorderModulesAction(input: unknown): Promise<ActionResult
 
 export async function deleteModuleAction(moduleId: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(moduleId)) {
       return { ok: false, error: 'Módulo inválido.' };
     }
@@ -239,7 +245,7 @@ export async function deleteModuleAction(moduleId: string): Promise<ActionResult
 // ============================================================
 export async function upsertLessonAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = lessonSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -290,7 +296,7 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
 
 export async function reorderLessonsAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = reorderSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: 'Orden de clases inválido.' };
@@ -322,7 +328,7 @@ export async function listBunnyVideosAction(): Promise<
   ActionResult<BunnyLibraryVideo[]>
 > {
   try {
-    await requireSuperadmin();
+    await requireSuperadmin('courses');
     const videos = await listBunnyVideos();
     return { ok: true, data: videos };
   } catch (err) {
@@ -339,7 +345,7 @@ export async function listBunnyVideosAction(): Promise<
 export async function cleanupBunnyVideoAction(videoId: string): Promise<void> {
   if (!videoId || !isUuid(videoId)) return;
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     await deleteBunnyVideosIfUnreferenced(supabase, [videoId]);
   } catch {
     // Silencioso para no interrumpir la experiencia si el video ya fue borrado
@@ -348,7 +354,7 @@ export async function cleanupBunnyVideoAction(videoId: string): Promise<void> {
 
 export async function deleteLessonAction(lessonId: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(lessonId)) {
       return { ok: false, error: 'Clase inválida.' };
     }
@@ -381,7 +387,7 @@ export async function createQuizAction(
   input: unknown
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = quizSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -405,7 +411,7 @@ export async function createQuizAction(
 
 export async function updateQuizAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = updateQuizSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -425,7 +431,7 @@ export async function updateQuizAction(input: unknown): Promise<ActionResult> {
 
 export async function deleteQuizAction(quizId: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(quizId)) {
       return { ok: false, error: 'Prueba inválida.' };
     }
@@ -445,7 +451,7 @@ export async function upsertQuizQuestionAction(
   input: unknown
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = quizQuestionSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -504,7 +510,7 @@ export async function duplicateQuizQuestionAction(
   questionId: string
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(questionId)) {
       return { ok: false, error: 'Pregunta inválida.' };
     }
@@ -554,7 +560,7 @@ export async function reorderQuizQuestionsAction(
   input: unknown
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     const parsed = reorderSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: 'Orden de preguntas inválido.' };
@@ -584,7 +590,7 @@ export async function reorderQuizQuestionsAction(
 
 export async function deleteQuizQuestionAction(questionId: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('courses');
     if (!isUuid(questionId)) {
       return { ok: false, error: 'Pregunta inválida.' };
     }
@@ -730,7 +736,7 @@ export async function updateEnrollmentStatusAction(
   input: unknown
 ): Promise<ActionResult<{ accessLink?: string }>> {
   try {
-    await requireSuperadmin();
+    await requireSuperadmin('students');
     const parsed = enrollmentStatusSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -806,7 +812,7 @@ export async function resendStudentAccessAction(
   enrollmentId: string
 ): Promise<ActionResult<{ accessLink?: string }>> {
   try {
-    await requireSuperadmin();
+    await requireSuperadmin('students');
     if (!isUuid(enrollmentId)) {
       return { ok: false, error: 'Inscripción inválida.' };
     }
@@ -853,7 +859,7 @@ export async function resendStudentAccessAction(
 // ============================================================
 export async function updateSiteSettingsAction(input: unknown): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('settings');
     const parsed = siteSettingsSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -881,7 +887,7 @@ export async function updateLeadStatusAction(
   status: 'new' | 'contacted' | 'closed'
 ): Promise<ActionResult> {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('messages');
     const parsed = leadStatusSchema.safeParse({ lead_id: leadId, status });
     if (!parsed.success) {
       return { ok: false, error: 'Datos del contacto inválidos.' };
@@ -903,11 +909,43 @@ export async function updateLeadStatusAction(
 }
 
 // ============================================================
-// 7. EQUIPO ADMINISTRADOR (Solo Superadmin)
+// 7. EQUIPO ADMINISTRADOR Y PERMISOS (Master / Permiso 'team')
 // ============================================================
+function sanitizeDelegatedPermissions(
+  requested: AdminPermission[],
+  callerIsMaster: boolean
+): AdminPermission[] {
+  const unique = Array.from(new Set(requested)).filter((p) =>
+    ALL_ADMIN_PERMISSIONS.includes(p)
+  );
+  return callerIsMaster ? unique : unique.filter((p) => p !== 'team');
+}
+
+async function generateAdminPasswordSetupLink(
+  admin: ReturnType<typeof createAdminClient>,
+  email: string,
+  siteUrl: string
+): Promise<string> {
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink(
+    {
+      type: 'recovery',
+      email,
+    }
+  );
+  const tokenHash = linkData?.properties?.hashed_token;
+  if (linkErr || !tokenHash) {
+    throw new Error(
+      `No se pudo generar el enlace de activación: ${linkErr?.message ?? ''}`
+    );
+  }
+  return `${siteUrl}/auth/confirm?token_hash=${encodeURIComponent(
+    tokenHash
+  )}&type=recovery&next=/actualizar-clave`;
+}
+
 export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
   try {
-    await requireSuperadmin();
+    const { isMaster: callerIsMaster } = await requireSuperadmin('team');
     const parsed = adminInviteSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
@@ -915,6 +953,14 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
 
     const email = parsed.data.email.toLowerCase();
     const fullName = parsed.data.full_name;
+    const finalPermissions = sanitizeDelegatedPermissions(
+      parsed.data.permissions,
+      callerIsMaster
+    );
+    if (finalPermissions.length === 0) {
+      return { ok: false, error: 'Selecciona al menos un módulo permitido.' };
+    }
+
     const admin = createAdminClient();
     const siteUrl = getSafeSiteUrl();
 
@@ -929,6 +975,28 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
     let needsPasswordSetup = false;
 
     if (existingProfile) {
+      const { data: targetUserRes, error: targetUserErr } =
+        await admin.auth.admin.getUserById(existingProfile.id);
+
+      if (targetUserErr || !targetUserRes?.user) {
+        return { ok: false, error: 'No se pudo verificar la cuenta existente.' };
+      }
+
+      const targetAccess = resolveAdminAccess(targetUserRes.user);
+      if (targetAccess.isMaster) {
+        return {
+          ok: false,
+          error: 'No puedes modificar los permisos del usuario Master.',
+        };
+      }
+
+      if (!callerIsMaster && targetAccess.permissions.includes('team')) {
+        return {
+          ok: false,
+          error: 'Solo el usuario Master puede modificar este administrador.',
+        };
+      }
+
       const { error: updateErr } = await admin
         .from('profiles')
         .update({
@@ -939,6 +1007,31 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
 
       if (updateErr) {
         return { ok: false, error: updateErr.message };
+      }
+
+      const prevMeta = (targetUserRes.user.app_metadata ?? {}) as Record<
+        string,
+        unknown
+      >;
+      const { error: metaErr } = await admin.auth.admin.updateUserById(
+        existingProfile.id,
+        {
+          app_metadata: {
+            ...prevMeta,
+            zaga_is_master: false,
+            zaga_admin_permissions: finalPermissions,
+          },
+        }
+      );
+
+      if (metaErr) {
+        return { ok: false, error: metaErr.message };
+      }
+
+      // Si nunca inició sesión (o viene de una invitación previa fallida), enviar link válido con token_hash
+      if (!targetUserRes.user.last_sign_in_at) {
+        loginUrl = await generateAdminPasswordSetupLink(admin, email, siteUrl);
+        needsPasswordSetup = true;
       }
     } else {
       const { data: created, error: createErr } =
@@ -964,19 +1057,23 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
         return { ok: false, error: roleErr.message };
       }
 
-      const { data: linkData, error: linkErr } =
-        await admin.auth.admin.generateLink({
-          type: 'recovery',
-          email,
-          options: {
-            redirectTo: `${siteUrl}/auth/confirm?next=/actualizar-clave`,
+      const { error: metaErr } = await admin.auth.admin.updateUserById(
+        created.user.id,
+        {
+          app_metadata: {
+            ...(created.user.app_metadata ?? {}),
+            zaga_is_master: false,
+            zaga_admin_permissions: finalPermissions,
           },
-        });
+        }
+      );
 
-      if (!linkErr && linkData?.properties?.action_link) {
-        loginUrl = linkData.properties.action_link;
-        needsPasswordSetup = true;
+      if (metaErr) {
+        return { ok: false, error: metaErr.message };
       }
+
+      loginUrl = await generateAdminPasswordSetupLink(admin, email, siteUrl);
+      needsPasswordSetup = true;
     }
 
     await sendAdminInviteEmail({
@@ -990,7 +1087,7 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
     return {
       ok: true,
       message: existingProfile
-        ? `${email} promovido a administrador y notificado por correo.`
+        ? `${email} actualizado con permisos de administrador y notificado por correo.`
         : `Invitación de administrador enviada a ${email}.`,
     };
   } catch (err) {
@@ -1001,11 +1098,129 @@ export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
   }
 }
 
+export async function updateAdminPermissionsAction(
+  input: unknown
+): Promise<ActionResult> {
+  try {
+    const { user, isMaster: callerIsMaster } = await requireSuperadmin('team');
+    const parsed = updateAdminPermissionsSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+    }
+
+    const { profile_id, permissions } = parsed.data;
+    if (profile_id === user.id) {
+      return {
+        ok: false,
+        error: 'No puedes modificar tus propios permisos.',
+      };
+    }
+
+    const finalPermissions = sanitizeDelegatedPermissions(
+      permissions,
+      callerIsMaster
+    );
+    if (finalPermissions.length === 0) {
+      return { ok: false, error: 'Selecciona al menos un módulo permitido.' };
+    }
+
+    const admin = createAdminClient();
+    const { data: targetRes, error: fetchErr } =
+      await admin.auth.admin.getUserById(profile_id);
+
+    if (fetchErr || !targetRes?.user) {
+      return { ok: false, error: 'Administrador no encontrado.' };
+    }
+
+    const targetAccess = resolveAdminAccess(targetRes.user);
+    if (targetAccess.isMaster) {
+      return {
+        ok: false,
+        error: 'No puedes modificar los permisos del usuario Master.',
+      };
+    }
+
+    if (!callerIsMaster && targetAccess.permissions.includes('team')) {
+      return {
+        ok: false,
+        error: 'Solo el usuario Master puede editar a este administrador.',
+      };
+    }
+
+    const { error: metaErr } = await admin.auth.admin.updateUserById(
+      profile_id,
+      {
+        app_metadata: {
+          ...(targetRes.user.app_metadata ?? {}),
+          zaga_is_master: false,
+          zaga_admin_permissions: finalPermissions,
+        },
+      }
+    );
+
+    if (metaErr) return { ok: false, error: metaErr.message };
+
+    revalidatePath('/admin/configuracion');
+    return { ok: true, message: 'Permisos actualizados correctamente.' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error actualizando permisos',
+    };
+  }
+}
+
+export async function resendAdminInviteAction(
+  profileId: string
+): Promise<ActionResult> {
+  try {
+    await requireSuperadmin('team');
+    if (!isUuid(profileId)) {
+      return { ok: false, error: 'Usuario inválido.' };
+    }
+
+    const admin = createAdminClient();
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('id, email, full_name, role')
+      .eq('id', profileId)
+      .single();
+
+    if (!profile || profile.role !== 'superadmin') {
+      return { ok: false, error: 'Administrador no encontrado.' };
+    }
+
+    const siteUrl = getSafeSiteUrl();
+    const loginUrl = await generateAdminPasswordSetupLink(
+      admin,
+      profile.email,
+      siteUrl
+    );
+
+    await sendAdminInviteEmail({
+      to: profile.email,
+      fullName: profile.full_name?.trim() || 'Administrador ZAGA',
+      loginUrl,
+      needsPasswordSetup: true,
+    });
+
+    return {
+      ok: true,
+      message: `Nuevo enlace de activación enviado a ${profile.email}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error reenviando invitación',
+    };
+  }
+}
+
 export async function revokeAdminAction(
   profileId: string
 ): Promise<ActionResult> {
   try {
-    const { user } = await requireSuperadmin();
+    const { user, isMaster: callerIsMaster } = await requireSuperadmin('team');
     if (!isUuid(profileId)) {
       return { ok: false, error: 'Usuario inválido.' };
     }
@@ -1018,6 +1233,23 @@ export async function revokeAdminAction(
     }
 
     const admin = createAdminClient();
+    const { data: targetRes } = await admin.auth.admin.getUserById(profileId);
+    if (targetRes?.user) {
+      const targetAccess = resolveAdminAccess(targetRes.user);
+      if (targetAccess.isMaster) {
+        return {
+          ok: false,
+          error: 'No se puede revocar el acceso al usuario Master.',
+        };
+      }
+      if (!callerIsMaster && targetAccess.permissions.includes('team')) {
+        return {
+          ok: false,
+          error: 'Solo el usuario Master puede revocar a este administrador.',
+        };
+      }
+    }
+
     const { count } = await admin
       .from('profiles')
       .select('id', { count: 'exact', head: true })
@@ -1036,6 +1268,16 @@ export async function revokeAdminAction(
       .eq('id', profileId);
 
     if (error) return { ok: false, error: error.message };
+
+    if (targetRes?.user) {
+      await admin.auth.admin.updateUserById(profileId, {
+        app_metadata: {
+          ...(targetRes.user.app_metadata ?? {}),
+          zaga_is_master: false,
+          zaga_admin_permissions: [],
+        },
+      });
+    }
 
     revalidatePath('/admin/configuracion');
     return { ok: true, message: 'Permisos de administrador revocados.' };

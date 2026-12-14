@@ -15,9 +15,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile } = await requireSuperadminPage();
+  const { user, profile, isMaster, permissions } =
+    await requireSuperadminPage();
 
-  const displayName = profile.full_name?.trim() || 'Superadmin ZAGA';
+  const displayName = profile.full_name?.trim() || 'Administrador ZAGA';
   const displayEmail = profile.email ?? user.email ?? '';
 
   return (
@@ -26,6 +27,8 @@ export default async function AdminLayout({
       displayName={displayName}
       displayEmail={displayEmail}
       initials={getInitials(displayName, displayEmail)}
+      isMaster={isMaster}
+      permissions={permissions}
     >
       {children}
     </AdminShellClient>

@@ -1,5 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import {
+  getFirstAllowedAdminRoute,
+  hasAdminPermission,
+  resolveAdminAccess,
+  type AdminPermission,
+} from '@/lib/auth/permissions';
 
 export class AuthError extends Error {
   status: number;
@@ -10,7 +16,7 @@ export class AuthError extends Error {
   }
 }
 
-export async function requireSuperadmin() {
+export async function requireSuperadmin(requiredPermission?: AdminPermission) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -28,16 +34,27 @@ export async function requireSuperadmin() {
     .single();
 
   if (profileError || profile?.role !== 'superadmin') {
-    throw new AuthError('Acceso denegado: se requiere rol Superadmin.', 403);
+    throw new AuthError('Acceso denegado: se requiere rol Administrador.', 403);
   }
 
-  return { supabase, user, profile };
+  const access = resolveAdminAccess(user);
+  if (requiredPermission && !hasAdminPermission(access, requiredPermission)) {
+    throw new AuthError('No tienes permiso para realizar esta acción.', 403);
+  }
+
+  return {
+    supabase,
+    user,
+    profile,
+    isMaster: access.isMaster,
+    permissions: access.permissions,
+  };
 }
 
 /**
  * Defensa en profundidad para layouts y páginas de Server Components bajo /admin.
  */
-export async function requireSuperadminPage() {
+export async function requireSuperadminPage(requiredPermission?: AdminPermission) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -57,7 +74,19 @@ export async function requireSuperadminPage() {
     redirect('/');
   }
 
-  return { supabase, user, profile };
+  const access = resolveAdminAccess(user);
+  if (requiredPermission && !hasAdminPermission(access, requiredPermission)) {
+    const fallback = getFirstAllowedAdminRoute(access);
+    redirect(fallback);
+  }
+
+  return {
+    supabase,
+    user,
+    profile,
+    isMaster: access.isMaster,
+    permissions: access.permissions,
+  };
 }
 
 /**

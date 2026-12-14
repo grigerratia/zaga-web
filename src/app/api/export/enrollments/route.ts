@@ -4,7 +4,7 @@ import { escapeCsvCell } from '@/lib/security';
 
 export async function GET() {
   try {
-    const { supabase } = await requireSuperadmin();
+    const { supabase } = await requireSuperadmin('students');
 
     const { data, error } = await supabase
       .from('enrollments')

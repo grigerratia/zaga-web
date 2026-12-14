@@ -4,7 +4,7 @@ import { AuthError, requireSuperadmin } from '@/lib/auth/guards';
 
 export async function POST() {
   try {
-    await requireSuperadmin();
+    await requireSuperadmin('courses');
 
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
     const apiKey = process.env.CLOUDINARY_API_KEY?.trim();

@@ -1,9 +1,11 @@
 import { Download } from 'lucide-react';
+import { requireSuperadminPage } from '@/lib/auth/guards';
 import { createClient } from '@/lib/supabase/server';
 import { EnrollmentsTable } from '@/components/admin/EnrollmentsTable';
 import styles from '@/components/admin/AdminUI.module.scss';
 
 export default async function AdminStudentsPage() {
+  await requireSuperadminPage('students');
   const supabase = await createClient();
 
   const { data: enrollments } = await supabase

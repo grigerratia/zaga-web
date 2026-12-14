@@ -1,3 +1,4 @@
+import { requireSuperadminPage } from '@/lib/auth/guards';
 import { createClient } from '@/lib/supabase/server';
 import {
   CourseWizard,
@@ -6,6 +7,7 @@ import {
 import styles from '@/components/admin/AdminUI.module.scss';
 
 export default async function AdminCoursesPage() {
+  await requireSuperadminPage('courses');
   const supabase = await createClient();
 
   const { data: courses } = await supabase

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -16,33 +16,90 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {
+  hasAdminPermission,
+  type AdminPermission,
+} from '@/lib/auth/permissions';
 import { AdminOnboardingTour } from './AdminOnboardingTour';
 import styles from './AdminShell.module.scss';
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Resumen', icon: LayoutDashboard, tourId: 'overview', exact: true },
-  { href: '/admin/cursos', label: 'Cursos y Clases', icon: BookOpen, tourId: 'courses' },
-  { href: '/admin/alumnos', label: 'Alumnos y Pagos', icon: Users, tourId: 'students' },
-  { href: '/admin/mensajes', label: 'Mensajes', icon: Mail, tourId: 'messages' },
-  { href: '/admin/configuracion', label: 'Configuración', icon: Settings, tourId: 'settings' },
-] as const;
+  {
+    href: '/admin',
+    label: 'Resumen',
+    icon: LayoutDashboard,
+    tourId: 'overview',
+    requiredPerm: 'overview' as AdminPermission,
+    exact: true,
+  },
+  {
+    href: '/admin/cursos',
+    label: 'Cursos y Clases',
+    icon: BookOpen,
+    tourId: 'courses',
+    requiredPerm: 'courses' as AdminPermission,
+  },
+  {
+    href: '/admin/alumnos',
+    label: 'Alumnos y Pagos',
+    icon: Users,
+    tourId: 'students',
+    requiredPerm: 'students' as AdminPermission,
+  },
+  {
+    href: '/admin/mensajes',
+    label: 'Mensajes',
+    icon: Mail,
+    tourId: 'messages',
+    requiredPerm: 'messages' as AdminPermission,
+  },
+  {
+    href: '/admin/configuracion',
+    label: 'Configuración',
+    icon: Settings,
+    tourId: 'settings',
+    requiredAny: ['settings', 'team'] as AdminPermission[],
+  },
+];
 
 export function AdminShellClient({
   userId,
   displayName,
   displayEmail,
   initials,
+  isMaster,
+  permissions,
   children,
 }: {
   userId: string;
   displayName: string;
   displayEmail: string;
   initials: string;
+  isMaster: boolean;
+  permissions: AdminPermission[];
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+
+  const visibleNavItems = useMemo(() => {
+    const access = { isMaster, permissions };
+    return NAV_ITEMS.filter((item) => {
+      if (item.requiredAny) {
+        return item.requiredAny.some((p) => hasAdminPermission(access, p));
+      }
+      if (item.requiredPerm) {
+        return hasAdminPermission(access, item.requiredPerm);
+      }
+      return true;
+    });
+  }, [isMaster, permissions]);
+
+  const allowedTourIds = useMemo(
+    () => visibleNavItems.map((i) => i.tourId),
+    [visibleNavItems]
+  );
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -62,7 +119,9 @@ export function AdminShellClient({
             alt="ZAGA Estudio Creativo"
             className={styles.brandLogoSm}
           />
-          <span className={styles.adminTag}>Admin</span>
+          <span className={styles.adminTag}>
+            {isMaster ? 'Master' : 'Admin'}
+          </span>
         </Link>
 
         <button
@@ -102,7 +161,9 @@ export function AdminShellClient({
               alt="ZAGA Estudio Creativo"
               className={styles.brandLogo}
             />
-            <span className={styles.adminTag}>Admin</span>
+            <span className={styles.adminTag}>
+              {isMaster ? 'Master' : 'Admin'}
+            </span>
           </Link>
 
           <button
@@ -147,12 +208,11 @@ export function AdminShellClient({
           className={styles.sidebarNav}
           aria-label="Navegación de administración"
         >
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const isActive =
-              'exact' in item && item.exact
-                ? pathname === item.href
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isActive = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
@@ -200,6 +260,7 @@ export function AdminShellClient({
 
       <AdminOnboardingTour
         userId={userId}
+        allowedTourIds={allowedTourIds}
         isOpenExternal={tourOpen}
         onCloseExternal={() => setTourOpen(false)}
       />

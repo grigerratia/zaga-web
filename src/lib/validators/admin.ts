@@ -183,9 +183,28 @@ export const leadStatusSchema = z.object({
   status: z.enum(['new', 'contacted', 'closed']),
 });
 
+export const adminPermissionEnum = z.enum([
+  'overview',
+  'courses',
+  'students',
+  'messages',
+  'settings',
+  'team',
+]);
+
 export const adminInviteSchema = z.object({
   full_name: z.string().trim().min(2, 'Escribe el nombre completo').max(120),
   email: z.string().trim().email('Ingresa un correo electrónico válido'),
+  permissions: z
+    .array(adminPermissionEnum)
+    .min(1, 'Selecciona al menos un módulo permitido'),
+});
+
+export const updateAdminPermissionsSchema = z.object({
+  profile_id: z.string().uuid('Usuario inválido'),
+  permissions: z
+    .array(adminPermissionEnum)
+    .min(1, 'Selecciona al menos un módulo permitido'),
 });
 
 export const siteSettingsSchema = z.object({

@@ -1,8 +1,10 @@
+import { requireSuperadminPage } from '@/lib/auth/guards';
 import { createClient } from '@/lib/supabase/server';
 import { LeadsTable } from '@/components/admin/LeadsTable';
 import styles from '@/components/admin/AdminUI.module.scss';
 
 export default async function AdminLeadsPage() {
+  await requireSuperadminPage('messages');
   const supabase = await createClient();
 
   const { data: leads } = await supabase

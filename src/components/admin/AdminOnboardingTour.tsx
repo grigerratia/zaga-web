@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import styles from './AdminOnboardingTour.module.scss';
 
 interface TourStep {
+  tourId?: string;
   target?: string;
   title: string;
   body: string;
@@ -13,32 +14,37 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     title: 'Bienvenido al estudio de control',
-    body: 'En menos de un minuto te mostramos dónde gestionar tus cursos, alumnos, mensajes y equipo administrador.',
+    body: 'En menos de un minuto te mostramos dónde gestionar tus cursos, alumnos, mensajes y equipo según tus permisos.',
   },
   {
+    tourId: 'overview',
     target: '[data-tour="overview"]',
     title: 'Resumen general',
     body: 'Revisa registros pendientes por validar, alumnos activos con acceso al aula y mensajes nuevos.',
   },
   {
+    tourId: 'courses',
     target: '[data-tour="courses"]',
     title: 'Cursos y Clases',
     body: 'Crea cursos, organiza módulos, vincula o sube videos de Bunny Stream y arma pruebas interactivas.',
   },
   {
+    tourId: 'students',
     target: '[data-tour="students"]',
     title: 'Alumnos y Pagos',
     body: 'Al cambiar el estado de un alumno a Pagado, su acceso al aula y correo de bienvenida se envían automáticamente.',
   },
   {
+    tourId: 'messages',
     target: '[data-tour="messages"]',
     title: 'Mensajes web',
     body: 'Consulta y da seguimiento a las solicitudes enviadas desde el formulario de contacto.',
   },
   {
+    tourId: 'settings',
     target: '[data-tour="settings"]',
     title: 'Configuración y Equipo',
-    body: 'Actualiza tu WhatsApp, métodos de pago y agrega o retira cuentas de administrador de forma segura.',
+    body: 'Actualiza tu WhatsApp, métodos de pago y administra cuentas y permisos de tu equipo.',
   },
 ];
 
@@ -51,10 +57,12 @@ interface TargetRect {
 
 export function AdminOnboardingTour({
   userId,
+  allowedTourIds,
   isOpenExternal = false,
   onCloseExternal,
 }: {
   userId: string;
+  allowedTourIds?: string[];
   isOpenExternal?: boolean;
   onCloseExternal?: () => void;
 }) {
@@ -63,8 +71,16 @@ export function AdminOnboardingTour({
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
 
+  const visibleSteps = useMemo(() => {
+    if (!allowedTourIds) return TOUR_STEPS;
+    return TOUR_STEPS.filter(
+      (s) => !s.tourId || allowedTourIds.includes(s.tourId)
+    );
+  }, [allowedTourIds]);
+
   const isOpen = isOpenExternal || autoOpen;
-  const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
+  const safeIndex = Math.min(stepIndex, Math.max(0, visibleSteps.length - 1));
+  const step = visibleSteps[safeIndex] ?? visibleSteps[0];
 
   const handleDismiss = useCallback(() => {
     try {
@@ -96,7 +112,7 @@ export function AdminOnboardingTour({
   }, [storageKey]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !step) return;
 
     function measure() {
       if (!step.target) {
@@ -140,13 +156,16 @@ export function AdminOnboardingTour({
     };
   }, [isOpen, step, handleDismiss]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !step) return null;
 
-  const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const isLast = safeIndex === visibleSteps.length - 1;
   const floatingStyle = targetRect
     ? {
         top: Math.min(Math.max(16, targetRect.top), window.innerHeight - 250),
-        left: Math.min(targetRect.left + targetRect.width + 18, window.innerWidth - 400),
+        left: Math.min(
+          targetRect.left + targetRect.width + 18,
+          window.innerWidth - 400
+        ),
       }
     : undefined;
 
@@ -191,7 +210,7 @@ export function AdminOnboardingTour({
       >
         <div className={styles.tourTopRow}>
           <span className={styles.tourBadge}>
-            Guía rápida · {stepIndex + 1} / {TOUR_STEPS.length}
+            Guía rápida · {safeIndex + 1} / {visibleSteps.length}
           </span>
           <button
             type="button"
@@ -216,11 +235,11 @@ export function AdminOnboardingTour({
           </button>
 
           <div className={styles.tourActions}>
-            {stepIndex > 0 && (
+            {safeIndex > 0 && (
               <button
                 type="button"
                 className={styles.tourPrevBtn}
-                onClick={() => setStepIndex((prev) => prev - 1)}
+                onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
               >
                 Anterior
               </button>

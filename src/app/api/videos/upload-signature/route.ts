@@ -4,7 +4,7 @@ import { createDirectUploadVideo } from '@/lib/bunny/stream';
 
 export async function POST(request: Request) {
   try {
-    await requireSuperadmin();
+    await requireSuperadmin('courses');
 
     let body: unknown;
     try {

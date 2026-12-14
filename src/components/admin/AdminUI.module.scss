@@ -392,11 +392,20 @@
   gap: 0.75rem;
   align-items: center;
   margin-bottom: 1.35rem;
+
+  .underlineControl {
+    flex: 0 1 215px;
+
+    &:first-child {
+      flex: 1 1 260px;
+    }
+  }
 }
 
 .underlineControl {
   position: relative;
-  flex: 0 1 215px;
+  width: 100%;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -406,10 +415,6 @@
   border-radius: 0;
   background-color: #eff2f9;
   transition: background-color 0.15s ease;
-
-  &:first-child {
-    flex: 1 1 260px;
-  }
 
   &:focus-within {
     background-color: #e7ecf8;
@@ -779,4 +784,150 @@
   flex-wrap: wrap;
   gap: 0.85rem;
   padding-top: 0.5rem;
+}
+
+/* ==================== PERMISOS DE EQUIPO ADMINISTRADOR ==================== */
+.permBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 1.15rem;
+  background-color: #f2f4fa;
+  border: none;
+  border-radius: 0;
+}
+
+.permHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.permPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.permPresetBtn {
+  height: 28px;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 0;
+  background-color: $canvas;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: $navy;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background-color: $navy;
+    color: #ffffff;
+  }
+}
+
+.permGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.permTile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.72rem 0.85rem;
+  border: none;
+  border-radius: 0;
+  background-color: $canvas;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: $navy;
+  }
+
+  small {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: $ink-muted;
+  }
+
+  &:hover {
+    background-color: #e8ecf8;
+  }
+}
+
+.permTileActive {
+  background-color: #060714;
+
+  strong {
+    color: #ffffff;
+
+    svg {
+      color: $cyan;
+    }
+  }
+
+  small {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  &:hover {
+    background-color: #0e1026;
+  }
+}
+
+.permChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.permChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.5rem;
+  background-color: #eff2f9;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $navy;
+}
+
+.permChipMaster {
+  background-color: rgba($fuchsia, 0.1);
+  color: $fuchsia;
+}
+
+.badgeMaster {
+  background-color: #060714;
+  color: $cyan;
+}
+
+.inlineEditDrawer {
+  padding: 1.1rem;
+  background-color: #f2f4fa;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
 }

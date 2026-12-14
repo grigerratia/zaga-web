@@ -6,10 +6,18 @@ import {
   Mail,
   Users,
 } from 'lucide-react';
+import { requireSuperadminPage } from '@/lib/auth/guards';
+import { hasAdminPermission } from '@/lib/auth/permissions';
 import { createClient } from '@/lib/supabase/server';
 import styles from '@/components/admin/AdminUI.module.scss';
 
 export default async function AdminOverviewPage() {
+  const { isMaster, permissions } = await requireSuperadminPage('overview');
+  const access = { isMaster, permissions };
+  const canCourses = hasAdminPermission(access, 'courses');
+  const canStudents = hasAdminPermission(access, 'students');
+  const canMessages = hasAdminPermission(access, 'messages');
+
   const supabase = await createClient();
 
   const [
@@ -38,28 +46,28 @@ export default async function AdminOverviewPage() {
       label: 'Registros totales',
       value: totalEnrollments ?? 0,
       hint: 'Histórico',
-      href: '/admin/alumnos',
+      href: canStudents ? '/admin/alumnos' : '/admin',
       tone: 'default' as const,
     },
     {
       label: 'Pendientes de pago',
       value: pendingEnrollments ?? 0,
       hint: 'Por validar',
-      href: '/admin/alumnos',
+      href: canStudents ? '/admin/alumnos' : '/admin',
       tone: (pendingEnrollments ?? 0) > 0 ? ('alert' as const) : ('default' as const),
     },
     {
       label: 'Alumnos con acceso',
       value: activeStudents ?? 0,
       hint: 'En aula',
-      href: '/admin/alumnos',
+      href: canStudents ? '/admin/alumnos' : '/admin',
       tone: 'cyan' as const,
     },
     {
       label: 'Contactos nuevos',
       value: newLeads ?? 0,
       hint: 'Sin leer',
-      href: '/admin/mensajes',
+      href: canMessages ? '/admin/mensajes' : '/admin',
       tone: (newLeads ?? 0) > 0 ? ('alert' as const) : ('default' as const),
     },
   ];
@@ -73,12 +81,14 @@ export default async function AdminOverviewPage() {
           </h1>
         </div>
 
-        <div className={styles.headerActions}>
-          <Link href="/admin/cursos" className={styles.btnPrimary}>
-            <BookOpen size={15} strokeWidth={2.2} />
-            Gestionar cursos
-          </Link>
-        </div>
+        {canCourses && (
+          <div className={styles.headerActions}>
+            <Link href="/admin/cursos" className={styles.btnPrimary}>
+              <BookOpen size={15} strokeWidth={2.2} />
+              Gestionar cursos
+            </Link>
+          </div>
+        )}
       </header>
 
       <section className={styles.statsGrid} aria-label="Métricas clave">
@@ -118,22 +128,30 @@ export default async function AdminOverviewPage() {
         </div>
 
         <div className={styles.actionsRow}>
-          <Link href="/admin/cursos" className={styles.btnNavy}>
-            <BookOpen size={15} strokeWidth={2} />
-            Cursos y clases
-          </Link>
-          <Link href="/admin/alumnos" className={styles.btnGhost}>
-            <Users size={15} strokeWidth={2} />
-            Validar pagos
-          </Link>
-          <Link href="/admin/mensajes" className={styles.btnGhost}>
-            <Mail size={15} strokeWidth={2} />
-            Mensajes
-          </Link>
-          <a href="/api/export/enrollments" className={styles.btnGhost}>
-            <Download size={15} strokeWidth={2} />
-            Exportar CSV
-          </a>
+          {canCourses && (
+            <Link href="/admin/cursos" className={styles.btnNavy}>
+              <BookOpen size={15} strokeWidth={2} />
+              Cursos y clases
+            </Link>
+          )}
+          {canStudents && (
+            <>
+              <Link href="/admin/alumnos" className={styles.btnGhost}>
+                <Users size={15} strokeWidth={2} />
+                Validar pagos
+              </Link>
+              <a href="/api/export/enrollments" className={styles.btnGhost}>
+                <Download size={15} strokeWidth={2} />
+                Exportar CSV
+              </a>
+            </>
+          )}
+          {canMessages && (
+            <Link href="/admin/mensajes" className={styles.btnGhost}>
+              <Mail size={15} strokeWidth={2} />
+              Mensajes
+            </Link>
+          )}
         </div>
       </section>
     </div>
