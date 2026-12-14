@@ -125,12 +125,12 @@ const MODULE_DETAILS: Array<{ desc: string; topics: string[] }> = [
 ];
 
 const INCLUDED_ITEMS = [
-  '7 módulos grabados en video HD, sin relleno y directos al grano',
-  'Acceso vitalicio al Aula Virtual de ZAGA y futuras actualizaciones',
-  'Plantilla completa de calendario y flujo de trabajo en Notion',
-  'Biblioteca de prompts editoriales para ideas, guiones y copys',
+  'Módulos grabados en video HD, directos al grano',
+  'Acceso vitalicio al Aula Virtual y actualizaciones',
+  'Plantilla de calendario y flujo de trabajo en Notion',
+  'Biblioteca de prompts para ideas, guiones y copys',
   'Casos reales comentados desde el criterio del estudio',
-  'Ritmo 100% flexible: avanzas desde cualquier dispositivo',
+  'Ritmo flexible desde cualquier dispositivo',
 ];
 
 const FAQS = [
@@ -144,7 +144,7 @@ const FAQS = [
   },
   {
     q: '¿Por cuánto tiempo tengo acceso al contenido y a las plantillas?',
-    a: 'El pago es único y te da acceso de por vida a los 7 módulos, a las plantillas descargables y a las actualizaciones que vayamos incorporando al programa.',
+    a: 'El pago es único y te da acceso de por vida a todos los módulos, a las plantillas descargables y a las actualizaciones del programa.',
   },
   {
     q: '¿Sirve si manejo mi propia marca o si trabajo como community manager?',
@@ -354,8 +354,6 @@ export function CourseLanding({
 
           <div className={styles.heroGrid}>
             <div className={styles.heroLeft}>
-              <span className={styles.heroKicker}>Formación oficial</span>
-
               <BlurScatterText
                 as="h1"
                 mode="word"
@@ -425,8 +423,8 @@ export function CourseLanding({
                   />
                 </div>
                 <div className={styles.clothCaption}>
-                  <span>ZAGA · Sistema de contenido + IA</span>
-                  <strong>Mueve el cursor</strong>
+                  <span>{title}</span>
+                  <strong>{pad2(modules.length)} Módulos</strong>
                 </div>
               </div>
 
@@ -495,9 +493,8 @@ export function CourseLanding({
                 <AnimatedCurve width={165} delay={0.2} />
               </div>
               <p className={styles.sectionLead}>
-                Este programa no trata de coleccionar cien herramientas de moda,
-                sino de instalar un flujo limpio que puedas ejecutar cada semana
-                sin sacrificar la estética ni la voz de tu marca.
+                Un flujo limpio para ejecutar cada semana sin sacrificar la
+                estética ni la voz de tu marca.
               </p>
             </div>
 
@@ -566,8 +563,7 @@ export function CourseLanding({
               />
             </div>
             <span className={styles.curriculumStats}>
-              {pad2(modules.length)} Módulos · Haz clic en cada uno para ver el
-              detalle
+              {pad2(modules.length)} Módulos
             </span>
           </div>
 
@@ -745,9 +741,8 @@ export function CourseLanding({
               )}
 
               <p className={styles.ledgerNote}>
-                Sin mensualidades ni cargos ocultos. Al completar tu registro y
-                validar tu pago recibes acceso inmediato al Aula Virtual de
-                ZAGA.
+                Pago único, sin mensualidades. Al validar tu pago recibes acceso
+                inmediato al Aula Virtual.
               </p>
 
               <div className={styles.ledgerActions}>

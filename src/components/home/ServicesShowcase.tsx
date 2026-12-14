@@ -35,7 +35,7 @@ const ORBIT_SERVICES: ServiceOrbitDef[] = [
     num: '01',
     href: '/servicios/gestion-redes-sociales',
     title: 'Gestión de redes sociales',
-    desc: 'Estrategia, dirección visual, edición y calendario mensual en Notion para construir una marca coherente.',
+    desc: 'Estrategia, dirección visual, edición y calendario mensual para construir presencia sólida.',
     side: 'left',
     desktopRange: [0.16, 0.42],
     mobileRange: [0.14, 0.29],
@@ -46,7 +46,7 @@ const ORBIT_SERVICES: ServiceOrbitDef[] = [
     num: '02',
     href: '/servicios/pauta-publicitaria',
     title: 'Pauta publicitaria',
-    desc: 'Campañas en Meta Ads estructuradas para convertir atención en consultas calificadas y retorno real.',
+    desc: 'Campañas en Meta Ads pensadas para convertir atención en consultas calificadas.',
     side: 'right',
     desktopRange: [0.16, 0.42],
     mobileRange: [0.26, 0.41],
@@ -57,7 +57,7 @@ const ORBIT_SERVICES: ServiceOrbitDef[] = [
     num: '03',
     href: '/servicios/zaga-in-house',
     title: 'ZAGA IN HOUSE',
-    desc: 'Instalamos y entrenamos el departamento de contenido directamente dentro de tu empresa con procesos probados.',
+    desc: 'Instalamos y entrenamos tu departamento interno de contenido con procesos claros.',
     side: 'left',
     desktopRange: [0.39, 0.66],
     mobileRange: [0.38, 0.53],
@@ -68,7 +68,7 @@ const ORBIT_SERVICES: ServiceOrbitDef[] = [
     num: '04',
     href: '/servicios/asesorias-1-1',
     title: 'Asesorías 1:1',
-    desc: 'Sesiones estratégicas personalizadas para destrabar tu posicionamiento, oferta y ritmo de publicación.',
+    desc: 'Sesiones estratégicas para destrabar posicionamiento, oferta y ritmo editorial.',
     side: 'right',
     desktopRange: [0.39, 0.66],
     mobileRange: [0.5, 0.65], 
@@ -442,7 +442,7 @@ export function ServicesShowcase() {
             <div className={styles.monolithVignette} />
 
             <div className={styles.monolithIndex}>
-              <span>ZAGA STUDIO</span>
+              <span>SERVICIOS</span>
               <span>04 DISCIPLINAS</span>
             </div>
           </motion.div>
@@ -506,8 +506,8 @@ export function ServicesShowcase() {
           <div className={styles.hudBottom}>
             <div className={styles.hudTagline}>
               {isDarkHud
-                ? 'Cuatro disciplinas. Un mismo estándar creativo.'
-                : 'Estrategia con intención. Hecho para convertir.'}
+                ? 'Cuatro disciplinas. Un mismo criterio.'
+                : 'Estrategia con intención.'}
             </div>
             <div className={styles.hudCta}>
               <KineticButton

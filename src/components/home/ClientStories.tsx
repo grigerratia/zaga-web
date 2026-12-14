@@ -121,8 +121,7 @@ export function ClientStories({
 
           <FadeUp delay={0.12}>
             <p className={styles.subtitle}>
-              El buen trabajo se construye en alianza. Esto dicen las marcas que
-              confían su presencia a ZAGA.
+              Marcas que confían su presencia digital a ZAGA.
             </p>
           </FadeUp>
         </div>

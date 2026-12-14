@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getPublicSiteSettings } from '@/lib/courses/queries';
+import { buildPageMetadata } from '@/lib/seo';
 import {
   LegalPageClient,
   type LegalSection,
@@ -7,11 +8,12 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Política de Privacidad | ZAGA Estudio Creativo',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Política de Privacidad',
   description:
     'Cómo recopilamos, usamos y protegemos tus datos personales en ZAGA Estudio Creativo.',
-};
+  path: '/privacidad',
+});
 
 export default async function PrivacidadPage() {
   const { contactEmail } = await getPublicSiteSettings();

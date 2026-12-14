@@ -97,7 +97,6 @@ function TiltRiseCard({
         <span>
           {pillar.num} · {pillar.tag}
         </span>
-        <span>ZAGA</span>
       </div>
 
       <div className={styles.mediaWrap}>
@@ -153,7 +152,7 @@ export function StudioPillars() {
     >
       <div className={styles.container}>
         <div className={styles.header}>
-          <span className={styles.kicker}>Cómo trabajamos por dentro</span>
+          <span className={styles.kicker}>Método</span>
 
           <BlurScatterText
             as="h2"
@@ -167,8 +166,7 @@ export function StudioPillars() {
           />
 
           <p className={styles.subtitle}>
-            Una radiografía de cómo unimos dirección visual y flujos con
-            inteligencia artificial en cada marca.
+            Dirección visual y flujos con IA integrados en cada marca.
           </p>
         </div>
 

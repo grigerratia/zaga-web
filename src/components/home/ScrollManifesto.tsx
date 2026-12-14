@@ -73,7 +73,7 @@ export function ScrollManifesto() {
   return (
     <section ref={sectionRef} className={styles.manifestoSection}>
       <div className={styles.container}>
-        <div className={styles.kicker}>Manifiesto ZAGA</div>
+        <div className={styles.kicker}>Manifiesto</div>
         <p className={styles.manifestoText}>
           {TOKENS.map((token, idx) => {
             const start = idx / TOKENS.length;

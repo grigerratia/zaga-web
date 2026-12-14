@@ -151,7 +151,7 @@ export function ClosingCta({ whatsapp }: { whatsapp: string }) {
             >
               {item.type === 'kicker' && (
                 <span className={styles.drumKicker}>
-                  + Siguiente paso · ZAGA +
+                  + Siguiente paso +
                 </span>
               )}
               {item.type === 'p1' && (
@@ -347,8 +347,7 @@ export function ClosingCta({ whatsapp }: { whatsapp: string }) {
                     ease: EASE_ZAGA,
                   }}
                 >
-                  Cuéntanos tu objetivo y armamos una propuesta clara o te
-                  ayudamos a dar el paso con el curso de IA.
+                  Cuéntanos tu objetivo y armamos una propuesta clara, o empieza hoy con nuestros cursos.
                 </motion.p>
 
                 <motion.span

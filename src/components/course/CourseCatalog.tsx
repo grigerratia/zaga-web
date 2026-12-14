@@ -40,8 +40,6 @@ export function CourseCatalog({ courses }: { courses: CourseCatalogItem[] }) {
             </span>
           </div>
 
-          <span className={styles.kicker}>Formación oficial</span>
-
           <BlurScatterText
             as="h1"
             mode="word"
@@ -56,9 +54,7 @@ export function CourseCatalog({ courses }: { courses: CourseCatalogItem[] }) {
 
           <FadeUp delay={0.14}>
             <p className={styles.lead}>
-              Formación 100% grabada y aplicable para marcas, equipos internos y
-              profesionales creativos que buscan criterio visual, estrategia y
-              sistemas claros.
+              Programas grabados en estrategia, dirección visual y sistemas con IA.
             </p>
           </FadeUp>
         </div>

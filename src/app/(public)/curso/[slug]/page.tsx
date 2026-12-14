@@ -9,6 +9,8 @@ import {
   getPublicSiteSettings,
   normalizeCourseModules,
 } from '@/lib/courses/queries';
+import { buildCoursePageJsonLd, buildPageMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { CourseLanding } from '@/components/course/CourseLanding';
 
 export const revalidate = 60;
@@ -22,16 +24,25 @@ export async function generateMetadata({
   const course = await getPublishedCourseBySlug(slug);
 
   if (!course) {
-    return { title: 'Curso no encontrado | ZAGA Estudio Creativo' };
+    return { title: 'Curso no encontrado' };
   }
 
-  return {
-    title: `${course.title} | ZAGA Estudio Creativo`,
+  return buildPageMetadata({
+    title: course.title,
     description:
       course.subtitle ??
       course.description ??
       'Formación 100% grabada y a tu ritmo en ZAGA Estudio Creativo.',
-  };
+    path: `/curso/${course.slug}`,
+    image: course.cover_image_url || FALLBACK_COURSE_COVER,
+    imageAlt: course.title,
+    keywords: [
+      course.title,
+      'curso online',
+      'ZAGA Estudio Creativo',
+      'academia ZAGA',
+    ],
+  });
 }
 
 export default async function CourseSlugPage({
@@ -59,6 +70,13 @@ export default async function CourseSlugPage({
 
   return (
     <main>
+      <JsonLd
+        data={buildCoursePageJsonLd({
+          course,
+          price: pricing.currentPrice,
+          isLaunchActive: pricing.isLaunchActive,
+        })}
+      />
       <CourseLanding
         key={course.id}
         slug={course.slug}

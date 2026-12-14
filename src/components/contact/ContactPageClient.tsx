@@ -33,7 +33,7 @@ const SERVICES = [
   { slug: 'pauta-publicitaria', num: '02', label: 'Pauta publicitaria' },
   { slug: 'zaga-in-house', num: '03', label: 'ZAGA IN HOUSE' },
   { slug: 'asesorias-1-1', num: '04', label: 'Asesorías 1:1' },
-  { slug: 'curso-ia', num: '05', label: 'Curso con IA' },
+  { slug: 'curso-ia', num: '05', label: 'Cursos' },
   { slug: 'consulta-general', num: '06', label: 'Consulta general' },
 ] as const;
 
@@ -214,7 +214,7 @@ export function ContactPageClient({
       >
         <div className={styles.container}>
           <div className={styles.heroInner}>
-            <span className={styles.heroKicker}>Contacto · ZAGA</span>
+            <span className={styles.heroKicker}>Contacto</span>
 
             <BlurScatterText
               as="h1"
@@ -233,7 +233,7 @@ export function ContactPageClient({
 
             <FadeUp delay={0.22} className={styles.heroBottomRow}>
               <p className={styles.heroSub}>
-                Cuéntanos tu idea en menos de un minuto. Sin rodeos.
+                Cuéntanos tu idea en menos de un minuto.
               </p>
 
               <div

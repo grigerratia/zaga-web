@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
 import {
   LegalPageClient,
   type LegalSection,
 } from '@/components/legal/LegalPageClient';
 
-export const metadata: Metadata = {
-  title: 'Términos y Condiciones | ZAGA Estudio Creativo',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Términos y Condiciones',
   description:
     'Condiciones de uso del sitio web, contratación de servicios creativos y acceso al aula virtual de ZAGA Estudio Creativo.',
-};
+  path: '/terminos',
+});
 
 const TERMS_SECTIONS: LegalSection[] = [
   {

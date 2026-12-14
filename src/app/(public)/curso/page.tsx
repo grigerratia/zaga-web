@@ -9,6 +9,13 @@ import {
   normalizeCourseModules,
 } from '@/lib/courses/queries';
 import {
+  buildBreadcrumbJsonLd,
+  buildCollectionJsonLd,
+  buildCoursePageJsonLd,
+  buildPageMetadata,
+} from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
+import {
   CourseLanding,
   type CourseModuleItem,
 } from '@/components/course/CourseLanding';
@@ -26,20 +33,36 @@ export async function generateMetadata(): Promise<Metadata> {
 
   if (courses.length === 1) {
     const course = courses[0];
-    return {
-      title: `${course.title} | ZAGA Estudio Creativo`,
+    return buildPageMetadata({
+      title: course.title,
       description:
         course.subtitle ??
         course.description ??
         'Formación 100% grabada y a tu ritmo en ZAGA Estudio Creativo.',
-    };
+      path: '/curso',
+      image: course.cover_image_url || FALLBACK_COURSE_COVER,
+      imageAlt: course.title,
+      keywords: [
+        course.title,
+        'curso online',
+        'formación redes sociales',
+        'ZAGA Estudio Creativo',
+      ],
+    });
   }
 
-  return {
-    title: 'Cursos y Formación | ZAGA Estudio Creativo',
+  return buildPageMetadata({
+    title: 'Cursos y Formación',
     description:
       'Programas 100% grabados y a tu ritmo en estrategia, dirección visual, redes sociales e inteligencia artificial.',
-  };
+    path: '/curso',
+    keywords: [
+      'cursos ZAGA',
+      'curso redes sociales',
+      'formación con inteligencia artificial',
+      'academia ZAGA',
+    ],
+  });
 }
 
 const FALLBACK_MODULES: CourseModuleItem[] = [
@@ -112,6 +135,13 @@ export default async function CursoPage() {
 
     return (
       <main>
+        <JsonLd
+          data={buildCoursePageJsonLd({
+            course,
+            price: pricing.currentPrice,
+            isLaunchActive: pricing.isLaunchActive,
+          })}
+        />
         <CourseLanding
           slug={course.slug}
           title={course.title}
@@ -155,6 +185,26 @@ export default async function CursoPage() {
 
   return (
     <main>
+      <JsonLd
+        data={buildCollectionJsonLd({
+          name: 'Cursos y Formación | ZAGA Estudio Creativo',
+          description:
+            'Programas 100% grabados y a tu ritmo en estrategia, dirección visual, redes sociales e inteligencia artificial.',
+          path: '/curso',
+          items: catalogItems.map((item) => ({
+            name: item.title,
+            description: item.lead,
+            path: `/curso/${item.slug}`,
+            image: item.coverImage,
+          })),
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: 'Inicio', path: '/' },
+          { name: 'Cursos', path: '/curso' },
+        ])}
+      />
       <CourseCatalog courses={catalogItems} />
     </main>
   );

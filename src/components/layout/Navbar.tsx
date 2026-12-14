@@ -15,7 +15,7 @@ const NAV_ITEMS = [
     num: '01',
     href: '/',
     label: 'Inicio',
-    caption: 'ZAGA Estudio Creativo',
+    caption: 'Estudio creativo',
     image:
       'https://images.unsplash.com/photo-1600508774634-4e11d34730e2?auto=format&fit=crop&w=900&q=80',
   },
@@ -23,7 +23,7 @@ const NAV_ITEMS = [
     num: '02',
     href: '/servicios',
     label: 'Servicios',
-    caption: 'Cuatro disciplinas de agencia',
+    caption: 'Estrategia, pauta y producción',
     hasChildren: true,
     image:
       'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80',
@@ -31,8 +31,8 @@ const NAV_ITEMS = [
   {
     num: '03',
     href: '/curso',
-    label: 'Curso IA',
-    caption: 'Formación oficial · Enero 2027',
+    label: 'Cursos',
+    caption: 'Formación online grabada',
     image:
       'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80',
   },
@@ -40,7 +40,7 @@ const NAV_ITEMS = [
     num: '04',
     href: '/nosotros',
     label: 'Nosotros',
-    caption: 'Criterio, estética y sistema',
+    caption: 'Criterio y método',
     image:
       'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80',
   },
@@ -56,7 +56,7 @@ const NAV_ITEMS = [
     num: '06',
     href: '/contacto',
     label: 'Contacto',
-    caption: 'Hablemos de tu marca',
+    caption: 'Cuéntanos tu proyecto',
     image:
       'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80',
   },
@@ -195,7 +195,7 @@ const SLAT_COUNT = 6;
             </Link>
             <Link href="/curso" className={styles.courseShortcut}>
               <span className={styles.pulseDot} />
-              Curso IA
+              Cursos
             </Link>
 
             <button

@@ -24,19 +24,19 @@ const ROTATING_WORDS = ['dirección', 'criterio', 'impacto'];
 const SHOWCASE_SCENES = [
   {
     id: '01',
-    label: '01 · Dirección visual',
+    label: 'Dirección visual',
     headline: 'Identidad editorial que detiene el scroll.',
     src: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=80',
   },
   {
     id: '02',
-    label: '02 · Sistemas + IA',
+    label: 'Sistemas + IA',
     headline: 'Contenido estratégico ordenado en Notion.',
     src: 'https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1400&q=80',
   },
   {
     id: '03',
-    label: '03 · ZAGA In House',
+    label: 'In House',
     headline: 'Estándar de estudio dentro de tu equipo.',
     src: 'https://images.unsplash.com/photo-1600508774634-4e11d34730e2?auto=format&fit=crop&w=1400&q=80',
   },
@@ -323,7 +323,7 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.75, ease: EASE_ZAGA }}
               >
-                Estudio creativo · Redes + IA
+                Estudio creativo
               </motion.span>
 
               <h1 className={styles.heroTitle}>
@@ -411,8 +411,7 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.85, delay: 0.28, ease: EASE_ZAGA }}
               >
-                Estrategia, dirección visual y sistemas con inteligencia
-                artificial para marcas que eligen presencia sobre ruido.
+                Estrategia, dirección visual y sistemas con IA para marcas con presencia.
               </motion.p>
 
               <motion.div
@@ -445,7 +444,7 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
 
               <div className={styles.slotHeader}>
                 <span className={styles.slotBadge}>
-                  ZAGA REEL · {currentScene.id} / 03
+                  REEL {currentScene.id} / 03
                 </span>
               </div>
 
@@ -465,7 +464,7 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
           aria-hidden="true"
         >
           <span className={styles.scrollLine} />
-          <span>Desliza para expandir</span>
+          <span>Explorar</span>
           <ArrowDown size={13} color="#00c8f0" />
         </motion.div>
 
@@ -479,7 +478,7 @@ const hudY = useTransform(scrollYProgress, [0.32, 0.4], [20, 0]);
           }}
         >
           <div className={styles.portalTopMeta}>
-            <span className={styles.portalLiveDot}>Showreel editorial · ZAGA</span>
+            <span className={styles.portalLiveDot}>Showreel</span>
             <span>{currentScene.id} / 03</span>
           </div>
 

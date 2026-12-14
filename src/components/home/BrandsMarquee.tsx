@@ -95,8 +95,8 @@ export function BrandsMarquee({
       <div className={styles.sticky} data-nav-theme="dark">
         <div className={styles.topRow}>
           <div className={styles.microStatement}>
-            Visión enfocada.
-            <span>Ejecución medible.</span>
+            Presencia.
+            <span>Resultados.</span>
           </div>
 
           <BrandCounter progress={scrollYProgress} total={brands.length} />
@@ -119,7 +119,7 @@ export function BrandsMarquee({
 
         <div className={styles.bottomRow}>
           <span className={styles.bottomCaption}>
-            Marcas que eligen presencia sobre ruido.
+            Marcas reales, criterio editorial.
           </span>
           <div className={styles.progressTrack} aria-hidden="true">
             <motion.div

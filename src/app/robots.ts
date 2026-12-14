@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           '/admin',
           '/admin/',
+          '/login',
           '/curso/aula',
           '/curso/aula/',
           '/curso/pago',

@@ -13,103 +13,11 @@ import {
   BlurScatterText,
   EASE_ZAGA,
 } from '@/components/motion/MotionPrimitives';
-import { ClothImage, type ClothAnglePreset } from '@/components/ui/ChothImage';
+import { ClothImage } from '@/components/ui/ChothImage';
 import { KineticButton } from '@/components/ui/KineticButton';
 import { SplitBlurTypeText } from '@/components/ui/SplitBlurTypeText';
+import { SERVICES_DATA, type ServiceItem } from '@/data/services';
 import styles from './ServicesPageClient.module.scss';
-
-interface ServiceBlock {
-  slug: string;
-  num: string;
-  title: string;
-  micro: string;
-  description: string;
-  leftTheme: 'light' | 'dark';
-  image: string;
-  angleMode: ClothAnglePreset;
-  capabilities: string[];
-}
-
-const SERVICES_DATA: ServiceBlock[] = [
-  {
-    slug: 'gestion-redes-sociales',
-    num: '01',
-    title: 'Gestión de redes sociales',
-    micro: 'Sistema visual continuo para marcas que buscan presencia real.',
-    description:
-      'Dirigimos tu comunicación digital con estética de estudio, estrategia semanal y consistencia editorial sin improvisar.',
-    leftTheme: 'light',
-    image:
-      'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=1400&q=85',
-    angleMode: 'interactive',
-    capabilities: [
-      'Estrategia y pilares de contenido',
-      'Dirección visual y estética de feed',
-      'Guiones y redacción editorial',
-      'Producción de Reels y carruseles',
-      'Calendario y flujo en Notion',
-      'Métricas y reporte mensual',
-    ],
-  },
-  {
-    slug: 'pauta-publicitaria',
-    num: '02',
-    title: 'Pauta publicitaria',
-    micro: 'Inversión medible, creativos que retienen y conversión real.',
-    description:
-      'Diseñamos y optimizamos campañas en Meta Ads enfocadas en atraer prospectos calificados y sostener resultados constantes.',
-    leftTheme: 'dark',
-    image:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=85',
-    angleMode: 'diag-bl-tr',
-    capabilities: [
-      'Arquitectura de campañas en Meta Ads',
-      'Creativos diseñados para convertir',
-      'Segmentación y audiencias activas',
-      'Pruebas A/B de anuncios y copys',
-      'Optimización continua de presupuesto',
-      'Reportes claros orientados a retorno',
-    ],
-  },
-  {
-    slug: 'zaga-in-house',
-    num: '03',
-    title: 'ZAGA IN HOUSE',
-    micro: 'Tu equipo creativo integrado sin estructura pesada.',
-    description:
-      'Nos sumamos a tu operación como dirección creativa y producción dedicada para marcas con lanzamientos activos y alto volumen visual.',
-    leftTheme: 'light',
-    image:
-      'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1400&q=85',
-    angleMode: 'bottom-top',
-    capabilities: [
-      'Dirección creativa continua',
-      'Jornadas de producción audiovisual',
-      'Sistemas de diseño y plantillas de marca',
-      'Acompañamiento en lanzamientos clave',
-      'Integración directa con tu equipo comercial',
-    ],
-  },
-  {
-    slug: 'asesorias-1-1',
-    num: '04',
-    title: 'Asesorías 1:1',
-    micro: 'Claridad estratégica en sesiones directas y accionables.',
-    description:
-      'Auditamos tus canales, ordenamos tu mensaje e instalamos flujos de contenido con IA adaptados a tu ritmo para que escales con criterio.',
-    leftTheme: 'dark',
-    image:
-      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=85',
-    angleMode: 'interactive',
-    capabilities: [
-      'Auditoría completa de perfil y mensaje',
-      'Hoja de ruta de contenido trimestral',
-      'Implementación de flujos con IA',
-      'Revisión de pauta y embudo comercial',
-      'Sistema operativo en Notion',
-    ],
-  },
-];
 
 const PROCESS_STEPS = [
   {
@@ -215,7 +123,7 @@ function ServiceSplitRow({
   service,
   isFirst,
 }: {
-  service: ServiceBlock;
+  service: ServiceItem;
   isFirst: boolean;
 }) {
   const [hoveredCap, setHoveredCap] = useState<number | null>(null);
@@ -256,7 +164,7 @@ function ServiceSplitRow({
             <span className={styles.cornerBR} aria-hidden="true" />
             <div className={styles.clothWrap}>
               <ClothImage
-                src={service.image}
+                src={service.heroImage}
                 alt={service.title}
                 angleMode={service.angleMode}
                 baseAmplitude={0.018}
@@ -265,7 +173,7 @@ function ServiceSplitRow({
               />
             </div>
             <div className={styles.frameMeta}>
-              <span>ZAGA · {service.title}</span>
+              <span>{service.shortTitle}</span>
               <strong>{service.num}</strong>
             </div>
           </div>
@@ -275,9 +183,7 @@ function ServiceSplitRow({
       {/* Derecha 50%: Contenido limpio + lista de capacidades interactivas */}
       <div className={styles.rightCol}>
         <div className={styles.rightInner}>
-          <span className={styles.serviceNumTag}>
-            {service.num} · Especialidad
-          </span>
+          <span className={styles.serviceNumTag}>{service.num}</span>
 
           <BlurScatterText
             as="h2"
@@ -290,7 +196,7 @@ function ServiceSplitRow({
 
           <p className={styles.serviceDesc}>{service.description}</p>
 
-          <h3 className={styles.capLabel}>Capacidades clave</h3>
+          <h3 className={styles.capLabel}>Incluye</h3>
 
           <ul
             className={styles.capList}
@@ -564,7 +470,7 @@ export function ServicesPageClient({ whatsapp }: { whatsapp: string }) {
             }}
           >
             <span className={styles.actKicker}>
-              <span>✦</span> Lo que hacemos mejor
+              <span>✦</span> Servicios
             </span>
 
             <BlurScatterText
@@ -641,10 +547,6 @@ export function ServicesPageClient({ whatsapp }: { whatsapp: string }) {
               <span className={styles.marqueePlus}>+</span>
               <span className={styles.marqueeWord}>Sistemas IA</span>
             </motion.div>
-
-            <span className={styles.marqueeCaption}>
-              <span>✦</span> Capacidades diseñadas para escalar tu marca.
-            </span>
           </motion.div>
 
           {/* PERSIANA HORIZONTAL: Oscuro -> Claro */}
@@ -702,10 +604,6 @@ export function ServicesPageClient({ whatsapp }: { whatsapp: string }) {
                   duration={0.9}
                   spread={0.5}
                 />
-
-                <p className={styles.processSub}>
-                  Un método claro y replicable aplicado a cada marca.
-                </p>
 
                 <div className={styles.stepsGrid}>
                   {PROCESS_STEPS.map((item, idx) => (

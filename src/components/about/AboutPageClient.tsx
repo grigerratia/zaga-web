@@ -117,7 +117,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
         <div className={styles.container}>
           <div className={styles.heroGrid}>
             <div className={styles.heroLeft}>
-              <span className={styles.heroKicker}>Nosotros · ZAGA</span>
+              <span className={styles.heroKicker}>Nosotros</span>
 
               <BlurScatterText
                 as="h1"
@@ -136,8 +136,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
 
               <FadeUp delay={0.14}>
                 <p className={styles.heroTagline}>
-                  Unimos dirección visual, estrategia digital y sistemas con IA
-                  para marcas que buscan destacarse con orden.
+                  Dirección visual, estrategia digital y sistemas con IA.
                 </p>
               </FadeUp>
 
@@ -175,8 +174,8 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
                   />
                 </div>
                 <div className={styles.frameMeta}>
-                  <span>ZAGA Estudio Creativo</span>
-                  <strong>Dirección & Sistemas</strong>
+                  <span>Estudio Creativo</span>
+                  <strong>{new Date().getFullYear()}</strong>
                 </div>
               </div>
             </motion.div>
@@ -205,7 +204,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
         <div className={styles.container}>
           <div className={styles.manifestoHeader}>
             <div>
-              <span className={styles.sectionKicker}>01 · Quiénes somos</span>
+              <span className={styles.sectionKicker}>01</span>
               <BlurScatterText
                 as="h2"
                 mode="word"
@@ -219,9 +218,8 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
             </div>
 
             <p className={styles.sectionLead}>
-              ZAGA nace para reemplazar la improvisación en redes por sistemas
-              creativos claros: dirección de arte, contenido editorial, pauta
-              estratégica y flujos con IA listos para escalar.
+              Reemplazamos la improvisación en redes por sistemas creativos
+              ordenados, medibles y escalables.
             </p>
           </div>
 
@@ -269,8 +267,8 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
                 />
               </div>
               <div className={styles.frameMeta}>
-                <span>Cultura de estudio</span>
-                <strong>Mueve el cursor</strong>
+                <span>Estudio</span>
+                <strong>ZAGA</strong>
               </div>
             </div>
           </div>
@@ -278,7 +276,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
 
         <div className={styles.splitRight}>
           <div className={styles.splitInner}>
-            <span className={styles.sectionKicker}>02 · Criterio ZAGA</span>
+            <span className={styles.sectionKicker}>02</span>
             <BlurScatterText
               as="h2"
               mode="word"
@@ -338,7 +336,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
       >
         <div className={styles.container}>
           <div className={styles.closingInner}>
-            <span className={styles.sectionKicker}>03 · Siguiente paso</span>
+            <span className={styles.sectionKicker}>03</span>
 
             <BlurScatterText
               as="h2"
@@ -352,8 +350,7 @@ export function AboutPageClient({ whatsapp }: { whatsapp: string }) {
             />
 
             <p className={styles.closingLead}>
-              Cuéntanos en qué etapa está tu proyecto y armamos una propuesta
-              clara sin rodeos.
+              Cuéntanos sobre tu proyecto y armamos una propuesta clara.
             </p>
 
             <div className={styles.closingActions}>

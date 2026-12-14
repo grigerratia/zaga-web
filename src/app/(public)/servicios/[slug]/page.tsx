@@ -6,6 +6,8 @@ import {
   getServiceBySlug,
   SERVICES_DATA,
 } from '@/data/services';
+import { buildPageMetadata, buildServicePageJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { ServiceDetailClient } from '@/components/services/ServiceDetailClient';
 
 export function generateStaticParams() {
@@ -21,13 +23,17 @@ export async function generateMetadata({
   const service = getServiceBySlug(slug);
 
   if (!service) {
-    return { title: 'Servicio no encontrado | ZAGA Estudio Creativo' };
+    return { title: 'Servicio no encontrado' };
   }
 
-  return {
-    title: `${service.title} | ZAGA Estudio Creativo`,
+  return buildPageMetadata({
+    title: service.title,
     description: service.tagline,
-  };
+    path: `/servicios/${service.slug}`,
+    image: service.heroImage,
+    imageAlt: service.title,
+    keywords: [service.title, service.shortTitle, 'ZAGA Estudio Creativo'],
+  });
 }
 
 export default async function ServiceDetailPage({
@@ -49,6 +55,7 @@ export default async function ServiceDetailPage({
 
   return (
     <main>
+      <JsonLd data={buildServicePageJsonLd(service)} />
       <ServiceDetailClient
         key={service.slug}
         service={service}

@@ -1,4 +1,6 @@
 import { getPublicSiteSettings } from '@/lib/courses/queries';
+import { buildOrganizationGraphJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
 import { ScrollProgress } from '@/components/layout/ScrollProgress';
 import { Navbar } from '@/components/layout/Navbar';
@@ -15,6 +17,7 @@ export default async function PublicLayout({
 
   return (
     <SmoothScrollProvider>
+      <JsonLd data={buildOrganizationGraphJsonLd({ contactEmail, whatsapp })} />
       <div className="zaga-public">
         <ScrollProgress />
         <Navbar />

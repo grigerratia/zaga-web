@@ -270,9 +270,9 @@ function ShowcaseModuleList({ modules }: { modules: string[] }) {
 
 export function CourseShowcase({
   slug,
-  kicker = 'Formación oficial · Academia ZAGA',
+  kicker = 'Academia ZAGA',
   title = 'Gestión de redes sociales con IA',
-  lead = 'Modalidad 100% grabada y a tu ritmo, con acceso de por vida y actualizaciones.',
+  lead = '100% grabado, a tu ritmo y con acceso de por vida.',
   coverImage = DEFAULT_COVER,
   price = 97,
   comparePrice = 147,
@@ -365,7 +365,6 @@ export function CourseShowcase({
                 />
                 <div className={styles.clothCaption}>
                   <span>{pad2(modules.length)} Módulos · Acceso vitalicio</span>
-                  <strong>Mueve el cursor</strong>
                 </div>
               </div>
 

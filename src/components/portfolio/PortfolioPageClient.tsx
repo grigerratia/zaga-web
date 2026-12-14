@@ -625,8 +625,7 @@ export function PortfolioPageClient({ whatsapp }: { whatsapp: string }) {
             />
 
             <p className={styles.heroLead}>
-              Una selección curada de dirección visual, contenido editorial,
-              pauta publicitaria y sistemas con IA.
+              Dirección visual, contenido editorial, pauta y sistemas con IA.
             </p>
           </div>
 
@@ -698,9 +697,7 @@ export function PortfolioPageClient({ whatsapp }: { whatsapp: string }) {
                 </div>
 
                 <p className={styles.ctaStatement}>
-                  Hemos impulsado marcas con dirección visual, pauta estratégica
-                  y sistemas con IA. Si quieres ver casos afines a tu sector,
-                  conversemos.
+                  ¿Quieres resultados similares en tu sector? Conversemos.
                 </p>
               </motion.div>
             </div>

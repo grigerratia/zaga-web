@@ -5,6 +5,7 @@ import {
   getPublishedCourses,
   getPublicSiteSettings,
 } from '@/lib/courses/queries';
+import { buildPageMetadata } from '@/lib/seo';
 import { KineticHero } from '@/components/home/KineticHero';
 import { ScrollManifesto } from '@/components/home/ScrollManifesto';
 import { ServicesShowcase } from '@/components/home/ServicesShowcase';
@@ -18,11 +19,22 @@ import { DeveloperCredit } from '@/components/home/DeveloperCredit';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'ZAGA Estudio Creativo | Estrategia, Redes Sociales e IA',
+export const metadata: Metadata = buildPageMetadata({
+  title: {
+    absolute: 'ZAGA Estudio Creativo | Estrategia, Dirección Visual y Cursos',
+  },
   description:
-    'Estudio creativo de dirección visual, gestión de redes sociales, pauta publicitaria y programas de formación con inteligencia artificial.',
-};
+    'Estudio creativo especializado en gestión de redes sociales, pauta publicitaria, dirección visual y formación online con inteligencia artificial.',
+  path: '/',
+  keywords: [
+    'ZAGA Estudio Creativo',
+    'agencia de contenido estratégico',
+    'gestión de redes sociales',
+    'pauta en Meta Ads',
+    'dirección visual',
+    'cursos con inteligencia artificial',
+  ],
+});
 
 const CLIENT_LOGOS = [
   'NORDIC STUDIO',

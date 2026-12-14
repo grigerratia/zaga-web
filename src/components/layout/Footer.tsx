@@ -202,9 +202,6 @@ export function Footer({
             <span className={styles.copyright} suppressHydrationWarning>
               © ZAGA {new Date().getFullYear()}
             </span>
-            <span className={styles.linesHint}>
-              Pasa el cursor por las líneas
-            </span>
           </div>
 
           <div className={styles.linksGrid}>
@@ -236,7 +233,7 @@ export function Footer({
                 />
                 <FooterBlurLink href="/servicios" label="Servicios" />
                 <FooterBlurLink href="/portafolio" label="Portafolio" />
-                <FooterBlurLink href="/curso" label="Curso IA" />
+                <FooterBlurLink href="/curso" label="Cursos" />
                 <FooterBlurLink href="/login" label="Aula Virtual" />
                 <FooterBlurLink href="/nosotros" label="Nosotros" />
               </div>

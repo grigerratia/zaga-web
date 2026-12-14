@@ -162,7 +162,7 @@ export function ServiceDetailClient({
                   />
                 </div>
                 <div className={styles.frameMeta}>
-                  <span>ZAGA · {service.shortTitle}</span>
+                  <span>{service.shortTitle}</span>
                   <strong>{service.num}</strong>
                 </div>
               </div>
@@ -201,7 +201,7 @@ export function ServiceDetailClient({
 
           <div className={styles.outcomesHeader}>
             <div>
-              <span className={styles.sectionKicker}>01 · Qué resuelve</span>
+              <span className={styles.sectionKicker}>01</span>
               <BlurScatterText
                 as="h2"
                 mode="word"
@@ -259,8 +259,8 @@ export function ServiceDetailClient({
                 />
               </div>
               <div className={styles.frameMeta}>
-                <span>Alcance & Entregables</span>
-                <strong>Mueve el cursor</strong>
+                <span>Alcance</span>
+                <strong>{service.num}</strong>
               </div>
             </div>
           </div>
@@ -268,7 +268,7 @@ export function ServiceDetailClient({
 
         <div className={styles.includesRight}>
           <div className={styles.includesInner}>
-            <span className={styles.sectionKicker}>02 · Qué incluye</span>
+            <span className={styles.sectionKicker}>02</span>
             <BlurScatterText
               as="h2"
               mode="word"
@@ -329,7 +329,7 @@ export function ServiceDetailClient({
         <div className={styles.container}>
           <div className={styles.faqGrid}>
             <div>
-              <span className={styles.sectionKicker}>03 · Dudas clave</span>
+              <span className={styles.sectionKicker}>03</span>
               <BlurScatterText
                 as="h2"
                 mode="word"

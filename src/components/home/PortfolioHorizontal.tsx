@@ -242,7 +242,7 @@ export function PortfolioHorizontal() {
             </span>
 
             <div className={styles.introInner}>
-              <span className={styles.kicker}>Portafolio ZAGA</span>
+              <span className={styles.kicker}>Portafolio</span>
 
               <BlurScatterText
                 as="h2"
@@ -283,8 +283,7 @@ export function PortfolioHorizontal() {
               style={isDesktop ? { y: outroY } : undefined}
             >
               <p className={styles.outroTitle}>
-                Descubre nuestra colección completa de marcas, contenido y
-                sistemas creativos.
+                Explora nuestra colección de marcas, contenido y sistemas.
               </p>
               <KineticButton
                 href="/portafolio"
