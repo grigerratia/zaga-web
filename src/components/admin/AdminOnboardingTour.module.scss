@@ -1,0 +1,158 @@
+@use '../../styles/public/tokens' as *;
+
+.tourOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(6, 7, 20, 0.52);
+  pointer-events: auto;
+}
+
+.spotlightBox {
+  position: fixed;
+  z-index: 121;
+  border: 2px solid $cyan;
+  box-shadow: 0 0 0 9999px rgba(6, 7, 20, 0.62);
+  pointer-events: none;
+  transition:
+    top 0.24s $ease-expo,
+    left 0.24s $ease-expo,
+    width 0.24s $ease-expo,
+    height 0.24s $ease-expo;
+}
+
+.tourCard {
+  position: fixed;
+  z-index: 122;
+  width: min(calc(100vw - 2rem), 380px);
+  padding: 1.45rem;
+  border: none;
+  border-radius: 0;
+  background-color: #060714;
+  background-image:
+    radial-gradient(ellipse 90% 40% at 100% 0%, rgba($cyan, 0.16), transparent 65%),
+    radial-gradient(ellipse 80% 36% at 0% 100%, rgba($fuchsia, 0.16), transparent 65%);
+  color: #ffffff;
+  box-shadow: 0 24px 60px rgba(3, 4, 14, 0.55);
+}
+
+.tourCardCentered {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tourTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.tourBadge {
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $cyan;
+}
+
+.tourCloseBtn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+}
+
+.tourTitle {
+  margin: 0 0 0.45rem;
+  font-family: $font-display;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.tourBody {
+  margin: 0 0 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.tourFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tourSkipBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.56);
+  cursor: pointer;
+
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+.tourActions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tourPrevBtn {
+  height: 36px;
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.1);
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+.tourNextBtn {
+  height: 36px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0;
+  background: $fuchsia;
+  font-family: $font-display;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  cursor: pointer;
+
+  &:hover {
+    background: #e11d6b;
+  }
+}

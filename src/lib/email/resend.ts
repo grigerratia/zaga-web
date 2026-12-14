@@ -247,3 +247,53 @@ export async function sendContactLeadNotification(params: {
     console.warn('[Resend contact lead mail]:', error.message);
   }
 }
+
+export async function sendAdminInviteEmail({
+  to,
+  fullName,
+  loginUrl,
+  needsPasswordSetup,
+}: {
+  to: string;
+  fullName: string;
+  loginUrl: string;
+  needsPasswordSetup: boolean;
+}) {
+  const safeName = escapeHtml(fullName);
+  const safeUrl = escapeHtml(loginUrl);
+
+  const bodyText = needsPasswordSetup
+    ? 'Se ha creado tu acceso como <strong>Administrador</strong> de ZAGA Estudio Creativo. Haz clic en el botón para crear tu contraseña y entrar al panel:'
+    : 'Tu cuenta ahora tiene permisos de <strong>Administrador</strong> en ZAGA Estudio Creativo. Puedes entrar con tu correo y contraseña actuales desde el botón:';
+
+  const ctaLabel = needsPasswordSetup
+    ? 'Crear contraseña y entrar al panel'
+    : 'Entrar al panel administrativo';
+
+  const { error } = await getResend().emails.send({
+    from: getFromEmail(),
+    to: resolveRecipient(to),
+    subject: resolveSubject('Acceso de Administrador — ZAGA Estudio Creativo', to),
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #1B1B6B;">
+        <h2 style="color: #1B1B6B;">Hola, ${safeName}</h2>
+        <p style="color: #333; line-height: 1.6;">${bodyText}</p>
+        <p style="margin: 28px 0;">
+          <a href="${safeUrl}"
+             style="background-color: #FA2A7B; color: #ffffff; padding: 14px 24px;
+                    text-decoration: none; font-weight: bold; display: inline-block;">
+            ${ctaLabel}
+          </a>
+        </p>
+        <p style="color: #666; font-size: 13px;">
+          Si el botón no funciona, copia y pega este enlace en tu navegador:<br />
+          <a href="${safeUrl}" style="color: #1B1B6B;">${safeUrl}</a>
+        </p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    throw new Error(`Error enviando invitación administrativa: ${error.message}`);
+  }
+}

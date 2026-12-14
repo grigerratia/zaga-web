@@ -20,6 +20,64 @@ export interface BunnyUploadCredentials {
   signature: string;
 }
 
+export interface BunnyLibraryVideo {
+  guid: string;
+  title: string;
+  length: number;
+  status: number;
+  availableResolutions: string;
+  dateUploaded: string;
+}
+
+/**
+ * Lista los videos existentes en la librería de Bunny Stream (más recientes primero).
+ */
+export async function listBunnyVideos(): Promise<BunnyLibraryVideo[]> {
+  const { libraryId, apiKey } = getBunnyConfig();
+
+  const res = await fetch(
+    `https://video.bunnycdn.com/library/${encodeURIComponent(libraryId)}/videos?page=1&itemsPerPage=50`,
+    {
+      headers: { AccessKey: apiKey },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error('No se pudo consultar la biblioteca de Bunny Stream.');
+  }
+
+  const data = (await res.json()) as {
+    items?: Array<{
+      guid?: string;
+      title?: string;
+      length?: number;
+      status?: number;
+      availableResolutions?: string;
+      dateUploaded?: string;
+    }>;
+  };
+
+  return (data.items ?? [])
+    .filter((v): v is Required<Pick<BunnyLibraryVideo, 'guid'>> & typeof v =>
+      Boolean(v.guid && isUuid(v.guid))
+    )
+    .map((v) => ({
+      guid: v.guid,
+      title: v.title?.trim() || 'Video sin título',
+      length: Number(v.length ?? 0),
+      status: Number(v.status ?? 0),
+      availableResolutions: v.availableResolutions ?? '',
+      dateUploaded: v.dateUploaded ?? '',
+    }))
+    .sort(
+      (a, b) =>
+        new Date(b.dateUploaded || 0).getTime() -
+        new Date(a.dateUploaded || 0).getTime()
+    );
+}
+
 /**
  * 1. Crea el slot de video en Bunny y devuelve la firma temporal
  *    para que el navegador suba el archivo pesado directamente vía TUS.

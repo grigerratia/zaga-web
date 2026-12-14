@@ -69,6 +69,16 @@ export const courseSchema = z
     }
   );
 
+export const updateModuleSchema = z.object({
+  id: z.string().uuid('Módulo inválido'),
+  title: z.string().trim().min(2, 'El título del módulo es obligatorio').max(160),
+});
+
+export const reorderSchema = z.object({
+  parent_id: z.string().uuid('Elemento padre inválido'),
+  ordered_ids: z.array(z.string().uuid('Elemento inválido')).min(1),
+});
+
 export const moduleSchema = z.object({
   course_id: z.string().uuid('Curso inválido'),
   title: z.string().trim().min(2, 'El título del módulo es obligatorio').max(160),
@@ -99,8 +109,17 @@ export const quizSchema = z.object({
   is_published: z.boolean().default(true),
 });
 
+export const updateQuizSchema = z.object({
+  id: z.string().uuid('Prueba inválida'),
+  title: z.string().trim().min(2, 'El título de la prueba es obligatorio').max(180),
+  description: z.string().trim().max(2000).optional().default(''),
+  passing_score: z.coerce.number().int().min(1).max(100).default(70),
+  is_published: z.boolean().default(true),
+});
+
 export const quizQuestionSchema = z.discriminatedUnion('question_type', [
   z.object({
+    id: z.string().uuid().optional(),
     quiz_id: z.string().uuid('Prueba inválida'),
     question_type: z.literal('single_choice'),
     question_text: z.string().trim().min(4, 'Escribe el enunciado de la pregunta').max(1500),
@@ -113,6 +132,7 @@ export const quizQuestionSchema = z.discriminatedUnion('question_type', [
     position: z.coerce.number().int().min(1).default(1),
   }),
   z.object({
+    id: z.string().uuid().optional(),
     quiz_id: z.string().uuid('Prueba inválida'),
     question_type: z.literal('multiple_choice'),
     question_text: z.string().trim().min(4, 'Escribe el enunciado de la pregunta').max(1500),
@@ -127,6 +147,7 @@ export const quizQuestionSchema = z.discriminatedUnion('question_type', [
     position: z.coerce.number().int().min(1).default(1),
   }),
   z.object({
+    id: z.string().uuid().optional(),
     quiz_id: z.string().uuid('Prueba inválida'),
     question_type: z.literal('true_false'),
     question_text: z.string().trim().min(4, 'Escribe el enunciado de la afirmación').max(1500),
@@ -136,6 +157,7 @@ export const quizQuestionSchema = z.discriminatedUnion('question_type', [
     position: z.coerce.number().int().min(1).default(1),
   }),
   z.object({
+    id: z.string().uuid().optional(),
     quiz_id: z.string().uuid('Prueba inválida'),
     question_type: z.literal('fill_blank'),
     question_text: z.string().trim().min(4, 'Escribe la frase (usa ___ para el espacio)').max(1500),
@@ -159,6 +181,11 @@ export const enrollmentStatusSchema = z.object({
 export const leadStatusSchema = z.object({
   lead_id: z.string().uuid('Contacto inválido'),
   status: z.enum(['new', 'contacted', 'closed']),
+});
+
+export const adminInviteSchema = z.object({
+  full_name: z.string().trim().min(2, 'Escribe el nombre completo').max(120),
+  email: z.string().trim().email('Ingresa un correo electrónico válido'),
 });
 
 export const siteSettingsSchema = z.object({

@@ -1,15 +1,21 @@
 'use client';
 
-import { KeyboardEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  Check,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
+  ChevronUp,
   CircleDot,
+  Copy,
   Edit3,
   ExternalLink,
   Plus,
@@ -18,15 +24,22 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  addQuizQuestionAction,
   createModuleAction,
   createQuizAction,
+  deleteCourseAction,
   deleteLessonAction,
   deleteModuleAction,
   deleteQuizAction,
   deleteQuizQuestionAction,
+  duplicateQuizQuestionAction,
+  reorderLessonsAction,
+  reorderModulesAction,
+  reorderQuizQuestionsAction,
+  updateModuleAction,
+  updateQuizAction,
   upsertCourseAction,
   upsertLessonAction,
+  upsertQuizQuestionAction,
 } from '@/app/(admin)/admin/actions';
 import { EASE_ZAGA } from '@/components/motion/MotionPrimitives';
 import { BunnyVideoUploader } from './BunnyVideoUploader';
@@ -53,7 +66,9 @@ export interface WizardQuestion {
 export interface WizardQuiz {
   id: string;
   title: string;
+  description?: string | null;
   passing_score: number;
+  is_published?: boolean;
   quiz_questions: WizardQuestion[];
 }
 
@@ -67,6 +82,7 @@ export interface WizardLesson {
   extra_resource_url: string | null;
   homework_instructions: string | null;
   position: number;
+  is_published?: boolean;
 }
 
 export interface WizardModule {
@@ -95,34 +111,15 @@ export interface WizardCourse {
 const QUESTION_TYPES: Array<{
   id: QuestionType;
   label: string;
-  desc: string;
   Icon: typeof CircleDot;
 }> = [
-  {
-    id: 'single_choice',
-    label: 'Selección simple',
-    desc: 'El alumno elige una respuesta',
-    Icon: CircleDot,
-  },
-  {
-    id: 'multiple_choice',
-    label: 'Selección múltiple',
-    desc: 'Varias respuestas correctas',
-    Icon: CheckSquare,
-  },
-  {
-    id: 'true_false',
-    label: 'Verdadero o Falso',
-    desc: 'Afirmación rápida',
-    Icon: ToggleLeft,
-  },
-  {
-    id: 'fill_blank',
-    label: 'Autocompletado',
-    desc: 'Escribir palabra o frase clave',
-    Icon: TextCursorInput,
-  },
+  { id: 'single_choice', label: 'Selección simple', Icon: CircleDot },
+  { id: 'multiple_choice', label: 'Selección múltiple', Icon: CheckSquare },
+  { id: 'true_false', label: 'Verdadero / Falso', Icon: ToggleLeft },
+  { id: 'fill_blank', label: 'Autocompletado', Icon: TextCursorInput },
 ];
+
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function slugify(value: string): string {
   return value
@@ -133,7 +130,6 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
-/** Permite escribir guiones mientras el usuario edita manualmente el slug. */
 function sanitizeSlugTyping(value: string): string {
   return value
     .toLowerCase()
@@ -154,7 +150,33 @@ function isoToLocalDatetimeInput(iso: string | null | undefined): string {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const COURSE_TOTAL_FIELDS = 7;
+function swapItems<T>(arr: T[], idxA: number, idxB: number): T[] {
+  const next = [...arr];
+  const temp = next[idxA];
+  next[idxA] = next[idxB];
+  next[idxB] = temp;
+  return next;
+}
+
+function summarizeCorrectAnswer(q: WizardQuestion): string {
+  if (q.question_type === 'single_choice') {
+    const idx = typeof q.correct_answer === 'number' ? q.correct_answer : 0;
+    return `Correcta: ${OPTION_LETTERS[idx] ?? idx + 1}`;
+  }
+  if (q.question_type === 'multiple_choice') {
+    const indices = Array.isArray(q.correct_answer)
+      ? (q.correct_answer as number[])
+      : [];
+    return `Correctas: ${indices.map((i) => OPTION_LETTERS[i] ?? i + 1).join(', ')}`;
+  }
+  if (q.question_type === 'true_false') {
+    return Number(q.correct_answer) === 0 ? 'Correcta: Verdadero' : 'Correcta: Falso';
+  }
+  const words = Array.isArray(q.correct_answer)
+    ? (q.correct_answer as string[]).join(', ')
+    : '';
+  return words ? `Acepta: ${words}` : 'Autocompletado';
+}
 
 export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   const router = useRouter();
@@ -178,8 +200,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     [activeCourse]
   );
 
-  // ---------------- PASO 1: 1 CAMPO POR PANTALLA ----------------
-  const [fieldIndex, setFieldIndex] = useState<number>(0);
+  // ---------------- PASO 1: DATOS DEL CURSO (1 VISTA) ----------------
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
@@ -189,13 +210,16 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   const [launchPrice, setLaunchPrice] = useState('97');
   const [launchDeadline, setLaunchDeadline] = useState('');
   const [maxSpots, setMaxSpots] = useState('');
+  const [isPublished, setIsPublished] = useState(true);
   const [savingCourse, setSavingCourse] = useState(false);
 
   // ---------------- PASO 2: MÓDULOS ----------------
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const [savingModule, setSavingModule] = useState(false);
+  const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
+  const [editingModuleTitle, setEditingModuleTitle] = useState('');
 
-  // ---------------- PASO 3: CLASES ----------------
+  // ---------------- PASO 3: CLASES (1 VISTA) ----------------
   const [activeModuleId, setActiveModuleId] = useState('');
   const effectiveModuleId =
     sortedModules.find((m) => m.id === activeModuleId)?.id ??
@@ -203,9 +227,13 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     '';
   const currentModule =
     sortedModules.find((m) => m.id === effectiveModuleId) ?? null;
+  const sortedLessons = useMemo(
+    () =>
+      [...(currentModule?.lessons ?? [])].sort((a, b) => a.position - b.position),
+    [currentModule]
+  );
 
   const [lessonFlowOpen, setLessonFlowOpen] = useState(false);
-  const [lessonSubStep, setLessonSubStep] = useState<0 | 1 | 2 | 3>(0);
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonVideoId, setLessonVideoId] = useState('');
@@ -214,22 +242,30 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   const [lessonExtra, setLessonExtra] = useState('');
   const [lessonDesc, setLessonDesc] = useState('');
   const [lessonHomework, setLessonHomework] = useState('');
+  const [showLessonResources, setShowLessonResources] = useState(false);
+  const [showLessonNotes, setShowLessonNotes] = useState(false);
   const [savingLesson, setSavingLesson] = useState(false);
 
-  // ---------------- PASO 4: PRUEBAS ----------------
+  // ---------------- PASO 4: PRUEBAS ENRIQUECIDAS ----------------
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizPassing, setNewQuizPassing] = useState('70');
   const [savingQuiz, setSavingQuiz] = useState(false);
   const [selectedQuizId, setSelectedQuizId] = useState('');
 
-  const moduleQuizzes = currentModule?.quizzes ?? [];
+  const moduleQuizzes = useMemo(() => currentModule?.quizzes ?? [], [currentModule]);
   const effectiveQuiz =
     moduleQuizzes.find((q) => q.id === selectedQuizId) ??
     moduleQuizzes[0] ??
     null;
 
+  const [quizDraftForId, setQuizDraftForId] = useState<string>('');
+  const [editQuizTitle, setEditQuizTitle] = useState('');
+  const [editQuizDesc, setEditQuizDesc] = useState('');
+  const [editQuizPassing, setEditQuizPassing] = useState('70');
+  const [savingQuizSettings, setSavingQuizSettings] = useState(false);
+
   const [questionFlowOpen, setQuestionFlowOpen] = useState(false);
-  const [questionSubStep, setQuestionSubStep] = useState<0 | 1 | 2 | 3>(0);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const [qType, setQType] = useState<QuestionType>('single_choice');
   const [qText, setQText] = useState('');
   const [qOptions, setQOptions] = useState<string[]>(['', '', '']);
@@ -239,6 +275,24 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   const [qFillAnswers, setQFillAnswers] = useState('');
   const [qExplanation, setQExplanation] = useState('');
   const [savingQuestion, setSavingQuestion] = useState(false);
+
+  function syncQuizDraft(quiz: WizardQuiz | null) {
+    if (!quiz) {
+      setQuizDraftForId('');
+      setEditQuizTitle('');
+      setEditQuizDesc('');
+      setEditQuizPassing('70');
+      return;
+    }
+    setQuizDraftForId(quiz.id);
+    setEditQuizTitle(quiz.title);
+    setEditQuizDesc(quiz.description ?? '');
+    setEditQuizPassing(String(quiz.passing_score));
+  }
+
+  if (effectiveQuiz && quizDraftForId !== effectiveQuiz.id) {
+    syncQuizDraft(effectiveQuiz);
+  }
 
   function openNewCourse() {
     setSelectedCourseId('new');
@@ -251,13 +305,13 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setLaunchPrice('97');
     setLaunchDeadline('');
     setMaxSpots('');
+    setIsPublished(true);
     setActiveModuleId('');
     setSelectedQuizId('');
     setNewModuleTitle('');
     setNewQuizTitle('');
     setLessonFlowOpen(false);
     setQuestionFlowOpen(false);
-    setFieldIndex(0);
     setMacroStep(1);
     setFeedback(null);
     setMode('editor');
@@ -279,11 +333,12 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setLaunchPrice(String(course.launch_price));
     setLaunchDeadline(isoToLocalDatetimeInput(course.launch_deadline));
     setMaxSpots(course.max_spots ? String(course.max_spots) : '');
+    setIsPublished(course.is_published ?? true);
     setActiveModuleId('');
     setSelectedQuizId('');
+    setQuizDraftForId('');
     setNewModuleTitle('');
     setNewQuizTitle('');
-    setFieldIndex(0);
     setMacroStep(safeStep);
     setLessonFlowOpen(false);
     setQuestionFlowOpen(false);
@@ -291,23 +346,17 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setMode('editor');
   }
 
-  function handleCourseFieldEnter(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    if (fieldIndex === 0 && !title.trim()) return;
-    if (fieldIndex === 0 && !slug.trim()) {
-      setSlug(slugify(title));
-    }
-    if (fieldIndex < COURSE_TOTAL_FIELDS - 1) {
-      setFieldIndex((prev) => prev + 1);
-    }
-  }
+  const savingsPct = useMemo(() => {
+    const reg = Number(regularPrice || 0);
+    const launch = Number(launchPrice || 0);
+    if (reg <= 0 || launch <= 0 || launch >= reg) return 0;
+    return Math.round(((reg - launch) / reg) * 100);
+  }, [regularPrice, launchPrice]);
 
   async function saveCourse(goToStep2: boolean) {
     if (savingCourse) return;
     if (!title.trim()) {
-      setFeedback({ type: 'err', text: 'Escribe al menos el título del curso.' });
-      setFieldIndex(0);
+      setFeedback({ type: 'err', text: 'Escribe el título del curso.' });
       return;
     }
 
@@ -332,7 +381,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
         launch_price: Number(launchPrice || 0),
         launch_deadline: deadlineIso,
         max_spots: maxSpots ? Number(maxSpots) : null,
-        is_published: activeCourse?.is_published ?? true,
+        is_published: isPublished,
       });
 
       if (!res.ok) {
@@ -352,6 +401,25 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     } finally {
       setSavingCourse(false);
     }
+  }
+
+  async function handleDeleteCourse() {
+    if (!activeCourse) return;
+    if (
+      !confirm(
+        `¿Eliminar «${activeCourse.title}», sus módulos, clases y pruebas? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    const res = await deleteCourseAction(activeCourse.id);
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    setFeedback({ type: 'ok', text: 'Curso eliminado.' });
+    setMode('hub');
+    router.refresh();
   }
 
   async function handleAddModule() {
@@ -386,6 +454,37 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     }
   }
 
+  async function handleSaveModuleRename(modId: string) {
+    if (!editingModuleTitle.trim()) return;
+    const res = await updateModuleAction({
+      id: modId,
+      title: editingModuleTitle.trim(),
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    setEditingModuleId(null);
+    setFeedback({ type: 'ok', text: 'Módulo renombrado.' });
+    router.refresh();
+  }
+
+  async function handleMoveModule(idx: number, dir: -1 | 1) {
+    if (!activeCourse) return;
+    const target = idx + dir;
+    if (target < 0 || target >= sortedModules.length) return;
+    const reordered = swapItems(sortedModules, idx, target);
+    const res = await reorderModulesAction({
+      parent_id: activeCourse.id,
+      ordered_ids: reordered.map((m) => m.id),
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    router.refresh();
+  }
+
   function startNewLesson() {
     setEditingLessonId(null);
     setLessonTitle('');
@@ -395,7 +494,8 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setLessonExtra('');
     setLessonDesc('');
     setLessonHomework('');
-    setLessonSubStep(0);
+    setShowLessonResources(false);
+    setShowLessonNotes(false);
     setLessonFlowOpen(true);
     setFeedback(null);
   }
@@ -409,7 +509,16 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setLessonExtra(lesson.extra_resource_url ?? '');
     setLessonDesc(lesson.description ?? '');
     setLessonHomework(lesson.homework_instructions ?? '');
-    setLessonSubStep(0);
+    setShowLessonResources(
+      Boolean(
+        lesson.canva_template_url ||
+          lesson.notion_template_url ||
+          lesson.extra_resource_url
+      )
+    );
+    setShowLessonNotes(
+      Boolean(lesson.description || lesson.homework_instructions)
+    );
     setLessonFlowOpen(true);
     setFeedback(null);
   }
@@ -460,6 +569,22 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     }
   }
 
+  async function handleMoveLesson(idx: number, dir: -1 | 1) {
+    if (!currentModule) return;
+    const target = idx + dir;
+    if (target < 0 || target >= sortedLessons.length) return;
+    const reordered = swapItems(sortedLessons, idx, target);
+    const res = await reorderLessonsAction({
+      parent_id: currentModule.id,
+      ordered_ids: reordered.map((l) => l.id),
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    router.refresh();
+  }
+
   async function handleCreateQuiz() {
     if (savingQuiz || !currentModule || !newQuizTitle.trim()) return;
     setSavingQuiz(true);
@@ -479,7 +604,10 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       }
 
       setNewQuizTitle('');
-      if (res.data?.id) setSelectedQuizId(res.data.id);
+      if (res.data?.id) {
+        setSelectedQuizId(res.data.id);
+        setQuizDraftForId('');
+      }
       setFeedback({ type: 'ok', text: 'Evaluación creada.' });
       router.refresh();
     } catch {
@@ -492,7 +620,33 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     }
   }
 
-  function startNewQuestion() {
+  async function handleSaveQuizSettings() {
+    if (!effectiveQuiz || savingQuizSettings || !editQuizTitle.trim()) return;
+    setSavingQuizSettings(true);
+    setFeedback(null);
+    try {
+      const res = await updateQuizAction({
+        id: effectiveQuiz.id,
+        title: editQuizTitle.trim(),
+        description: editQuizDesc.trim(),
+        passing_score: Math.min(100, Math.max(1, Number(editQuizPassing || 70))),
+        is_published: effectiveQuiz.is_published ?? true,
+      });
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setFeedback({ type: 'ok', text: 'Ajustes de la evaluación guardados.' });
+      router.refresh();
+    } catch {
+      setFeedback({ type: 'err', text: 'Error al guardar ajustes.' });
+    } finally {
+      setSavingQuizSettings(false);
+    }
+  }
+
+  function resetQuestionForm() {
+    setEditingQuestionId(null);
     setQType('single_choice');
     setQText('');
     setQOptions(['', '', '']);
@@ -501,22 +655,53 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
     setQTrueFalseCorrect(0);
     setQFillAnswers('');
     setQExplanation('');
-    setQuestionSubStep(0);
+  }
+
+  function startNewQuestion() {
+    resetQuestionForm();
     setQuestionFlowOpen(true);
     setFeedback(null);
   }
 
-  async function saveQuestion() {
+  function startEditQuestion(q: WizardQuestion) {
+    setEditingQuestionId(q.id);
+    setQType(q.question_type);
+    setQText(q.question_text);
+    setQExplanation(q.explanation ?? '');
+
+    if (q.question_type === 'single_choice') {
+      setQOptions(q.options.length >= 2 ? q.options : ['', '']);
+      setQSingleCorrect(typeof q.correct_answer === 'number' ? q.correct_answer : 0);
+    } else if (q.question_type === 'multiple_choice') {
+      setQOptions(q.options.length >= 2 ? q.options : ['', '']);
+      setQMultiCorrect(
+        Array.isArray(q.correct_answer) ? (q.correct_answer as number[]) : [0]
+      );
+    } else if (q.question_type === 'true_false') {
+      setQTrueFalseCorrect(Number(q.correct_answer) === 1 ? 1 : 0);
+    } else {
+      setQFillAnswers(
+        Array.isArray(q.correct_answer) ? (q.correct_answer as string[]).join(', ') : ''
+      );
+    }
+    setQuestionFlowOpen(true);
+    setFeedback(null);
+  }
+
+  async function saveQuestion(addAnother: boolean) {
     if (savingQuestion || !effectiveQuiz || !qText.trim()) return;
     setSavingQuestion(true);
     setFeedback(null);
 
     try {
-      const nextPos =
-        (effectiveQuiz.quiz_questions ?? []).reduce(
-          (max, q) => Math.max(max, q.position),
-          0
-        ) + 1;
+      const existingPos = editingQuestionId
+        ? effectiveQuiz.quiz_questions?.find((q) => q.id === editingQuestionId)
+            ?.position ?? 1
+        : (effectiveQuiz.quiz_questions ?? []).reduce(
+            (max, q) => Math.max(max, q.position),
+            0
+          ) + 1;
+
       let payload: unknown;
 
       if (qType === 'single_choice') {
@@ -526,21 +711,22 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
         const remappedIdx = mapped.findIndex(
           (item) => item.oldIdx === qSingleCorrect
         );
-        if (remappedIdx === -1) {
+        if (mapped.length < 2 || remappedIdx === -1) {
           setFeedback({
             type: 'err',
-            text: 'La opción marcada como correcta no puede estar vacía.',
+            text: 'Escribe al menos 2 opciones y marca una opción válida como correcta.',
           });
           return;
         }
         payload = {
+          id: editingQuestionId ?? undefined,
           quiz_id: effectiveQuiz.id,
           question_type: 'single_choice',
           question_text: qText.trim(),
           options: mapped.map((m) => m.text),
           correct_answer: remappedIdx,
           explanation: qExplanation.trim(),
-          position: nextPos,
+          position: existingPos,
         };
       } else if (qType === 'multiple_choice') {
         const mapped = qOptions
@@ -551,57 +737,74 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
             qMultiCorrect.includes(item.oldIdx) ? newIdx : -1
           )
           .filter((idx) => idx >= 0);
-        if (remappedIndices.length === 0) {
+        if (mapped.length < 2 || remappedIndices.length === 0) {
           setFeedback({
             type: 'err',
-            text: 'Marca al menos una opción con texto como correcta.',
+            text: 'Escribe al menos 2 opciones y marca al menos una correcta.',
           });
           return;
         }
         payload = {
+          id: editingQuestionId ?? undefined,
           quiz_id: effectiveQuiz.id,
           question_type: 'multiple_choice',
           question_text: qText.trim(),
           options: mapped.map((m) => m.text),
           correct_answer: remappedIndices,
           explanation: qExplanation.trim(),
-          position: nextPos,
+          position: existingPos,
         };
       } else if (qType === 'true_false') {
         payload = {
+          id: editingQuestionId ?? undefined,
           quiz_id: effectiveQuiz.id,
           question_type: 'true_false',
           question_text: qText.trim(),
           options: ['Verdadero', 'Falso'],
           correct_answer: qTrueFalseCorrect,
           explanation: qExplanation.trim(),
-          position: nextPos,
+          position: existingPos,
         };
       } else {
         const accepted = qFillAnswers
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
+        if (accepted.length === 0) {
+          setFeedback({
+            type: 'err',
+            text: 'Escribe al menos una respuesta aceptada.',
+          });
+          return;
+        }
         payload = {
+          id: editingQuestionId ?? undefined,
           quiz_id: effectiveQuiz.id,
           question_type: 'fill_blank',
           question_text: qText.trim(),
           options: [],
           correct_answer: accepted,
           explanation: qExplanation.trim(),
-          position: nextPos,
+          position: existingPos,
         };
       }
 
-      const res = await addQuizQuestionAction(payload);
-
+      const res = await upsertQuizQuestionAction(payload);
       if (!res.ok) {
         setFeedback({ type: 'err', text: res.error });
         return;
       }
 
-      setQuestionFlowOpen(false);
-      setFeedback({ type: 'ok', text: 'Pregunta añadida a la evaluación.' });
+      if (addAnother && !editingQuestionId) {
+        resetQuestionForm();
+        setFeedback({ type: 'ok', text: 'Pregunta guardada. Crea la siguiente.' });
+      } else {
+        setQuestionFlowOpen(false);
+        setFeedback({
+          type: 'ok',
+          text: editingQuestionId ? 'Pregunta actualizada.' : 'Pregunta añadida.',
+        });
+      }
       router.refresh();
     } catch {
       setFeedback({
@@ -612,6 +815,37 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       setSavingQuestion(false);
     }
   }
+
+  const sortedQuestions = useMemo(
+    () =>
+      [...(effectiveQuiz?.quiz_questions ?? [])].sort(
+        (a, b) => a.position - b.position
+      ),
+    [effectiveQuiz]
+  );
+
+  async function handleMoveQuestion(idx: number, dir: -1 | 1) {
+    if (!effectiveQuiz) return;
+    const target = idx + dir;
+    if (target < 0 || target >= sortedQuestions.length) return;
+    const reordered = swapItems(sortedQuestions, idx, target);
+    const res = await reorderQuizQuestionsAction({
+      parent_id: effectiveQuiz.id,
+      ordered_ids: reordered.map((q) => q.id),
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    router.refresh();
+  }
+
+  const requiredCorrectCount = useMemo(() => {
+    const total = sortedQuestions.length;
+    if (total === 0) return 0;
+    const pct = Math.min(100, Math.max(1, Number(editQuizPassing || 70)));
+    return Math.ceil((pct / 100) * total);
+  }, [sortedQuestions.length, editQuizPassing]);
 
   // =========================================================================
   // VISTA INICIAL: HUB DE CURSOS
@@ -640,8 +874,8 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
               Aún no hay cursos creados
             </h3>
             <p className={styles.hint} style={{ marginBottom: '1.5rem' }}>
-              Inicia tu primer curso paso a paso: precio, portada, módulos,
-              clases en video y pruebas interactivas.
+              Crea tu primer programa: ficha comercial, módulos, clases en video
+              y evaluaciones interactivas.
             </p>
             <button
               type="button"
@@ -660,10 +894,13 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                 (acc, m) => acc + (m.lessons?.length ?? 0),
                 0
               );
+              const quizCount = (c.modules ?? []).reduce(
+                (acc, m) => acc + (m.quizzes?.length ?? 0),
+                0
+              );
 
               return (
                 <article key={c.id} className={styles.courseTile}>
-
                   <div className={styles.tileMedia}>
                     {c.cover_image_url ? (
                       <img src={c.cover_image_url} alt={c.title} />
@@ -675,11 +912,35 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                   </div>
 
                   <div className={styles.tileBody}>
+                    <div className={styles.tileTopRow}>
+                      <span
+                        className={`${styles.statusChip} ${
+                          c.is_published
+                            ? styles.statusPublished
+                            : styles.statusDraft
+                        }`}
+                      >
+                        {c.is_published ? 'Publicado' : 'Borrador'}
+                      </span>
+
+                      <a
+                        href={`/curso/${c.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.tileExternalLink}
+                      >
+                        Ver web
+                        <ExternalLink size={12} strokeWidth={2} />
+                      </a>
+                    </div>
+
                     <h3>{c.title}</h3>
                     <div className={styles.tileMeta}>
                       <span>{modCount} módulos</span>
                       <span>·</span>
                       <span>{lessonCount} clases</span>
+                      <span>·</span>
+                      <span>{quizCount} pruebas</span>
                       <span>·</span>
                       <strong>${c.launch_price} USD</strong>
                     </div>
@@ -711,7 +972,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
   }
 
   // =========================================================================
-  // VISTA EDITOR CONVERSACIONAL (4 MACRO-PASOS)
+  // VISTA EDITOR MINIMALISTA (4 MACRO-PASOS)
   // =========================================================================
   return (
     <div className={styles.wizardShell}>
@@ -780,172 +1041,163 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
         )}
       </AnimatePresence>
 
-      {/* ===================== MACRO-PASO 1: DATOS DEL CURSO ===================== */}
+      {/* ===================== MACRO-PASO 1: DATOS DEL CURSO (1 VISTA CLARA) ===================== */}
       {macroStep === 1 && (
         <section className={styles.stageCard}>
+          <div className={styles.stageInnerWide}>
+            <span className={styles.eyebrow}>Paso 01 · Ficha del curso</span>
+            <h2 className={styles.prompt} style={{ marginBottom: '1.5rem' }}>
+              {activeCourse ? activeCourse.title : 'Nuevo curso'}
+            </h2>
 
-          <motion.div
-            key={`course-field-${fieldIndex}`}
-            className={styles.stageInner}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: EASE_ZAGA }}
-          >
-            <span className={styles.eyebrow}>
-              Paso 01 · Campo {fieldIndex + 1} de {COURSE_TOTAL_FIELDS}
-            </span>
-
-            {fieldIndex === 0 && (
-              <>
-                <h2 className={styles.prompt}>¿Cómo se llamará este curso?</h2>
-                <p className={styles.hint}>
-                  Usa un nombre claro y directo. Será el título principal en la
-                  página de venta y el aula.
-                </p>
-                <div className={styles.underlineField}>
-                  <input
-                    autoFocus
-                    className={styles.zenInput}
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      if (!activeCourse) setSlug(slugify(e.target.value));
-                    }}
-                    onKeyDown={handleCourseFieldEnter}
-                    placeholder="Ej. Gestión de redes sociales con IA"
-                  />
+            <div className={styles.formBlocks}>
+              {/* Bloque 1: Identidad */}
+              <div className={styles.formBlock}>
+                <div className={styles.blockHeaderRow}>
+                  <h3 className={styles.blockTitle}>Identidad</h3>
+                  <div className={styles.statusToggleRow} role="group" aria-label="Visibilidad del curso">
+                    <button
+                      type="button"
+                      onClick={() => setIsPublished(true)}
+                      className={`${styles.statusToggleBtn} ${
+                        isPublished ? styles.active : ''
+                      }`}
+                    >
+                      Publicado
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsPublished(false)}
+                      className={`${styles.statusToggleBtn} ${
+                        !isPublished ? styles.activeDraft : ''
+                      }`}
+                    >
+                      Borrador
+                    </button>
+                  </div>
                 </div>
-              </>
-            )}
 
-            {fieldIndex === 1 && (
-              <>
-                <h2 className={styles.prompt}>URL amigable del curso</h2>
-                <p className={styles.hint}>
-                  Se genera automáticamente desde el título, pero puedes
-                  ajustarla si lo prefieres.
-                </p>
-                <div className={styles.underlineField}>
-                  <input
-                    autoFocus
-                    className={styles.zenInput}
-                    value={slug}
-                    onChange={(e) => setSlug(sanitizeSlugTyping(e.target.value))}
-                    onBlur={() => setSlug((prev) => slugify(prev))}
-                    onKeyDown={handleCourseFieldEnter}
-                    placeholder="gestion-redes-sociales-ia"
-                  />
+                <div>
+                  <label htmlFor="course-title" className={styles.dualLabel}>
+                    Título del curso
+                  </label>
+                  <div className={styles.underlineField}>
+                    <input
+                      id="course-title"
+                      className={styles.zenInput}
+                      value={title}
+                      onChange={(e) => {
+                        setTitle(e.target.value);
+                        if (!activeCourse) setSlug(slugify(e.target.value));
+                      }}
+                      placeholder="Ej. Gestión de redes sociales con IA"
+                    />
+                  </div>
                 </div>
-              </>
-            )}
 
-            {fieldIndex === 2 && (
-              <>
-                <h2 className={styles.prompt}>Imagen de portada</h2>
-                <p className={styles.hint}>
-                  Esta portada se mostrará en el catálogo de cursos y en la
-                  vista de alumnos.
-                </p>
-                <CloudinaryImageUploader
-                  value={coverUrl}
-                  onChange={setCoverUrl}
-                />
-              </>
-            )}
-
-            {fieldIndex === 3 && (
-              <>
-                <h2 className={styles.prompt}>Promesa o subtítulo breve</h2>
-                <p className={styles.hint}>
-                  Una frase corta que resuma el formato y el beneficio
-                  principal.
-                </p>
-                <div className={styles.underlineField}>
-                  <input
-                    autoFocus
-                    className={styles.zenInput}
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    onKeyDown={handleCourseFieldEnter}
-                    placeholder="100% grabado, a tu ritmo y con acceso de por vida"
-                  />
+                <div>
+                  <label htmlFor="course-slug" className={styles.dualLabel}>
+                    URL pública
+                  </label>
+                  <div className={styles.slugRow}>
+                    <span className={styles.slugPrefix}>zagaestudio.com/curso/</span>
+                    <input
+                      id="course-slug"
+                      className={`${styles.zenInput} ${styles.zenInputMd}`}
+                      value={slug}
+                      onChange={(e) => setSlug(sanitizeSlugTyping(e.target.value))}
+                      onBlur={() => setSlug((prev) => slugify(prev))}
+                      placeholder="gestion-redes-sociales-ia"
+                    />
+                  </div>
                 </div>
-              </>
-            )}
 
-            {fieldIndex === 4 && (
-              <>
-                <h2 className={styles.prompt}>Descripción del curso</h2>
-                <p className={styles.hint}>
-                  Cuenta qué logrará el alumno al completar los módulos.
-                </p>
-                <div className={styles.underlineField}>
-                  <textarea
-                    autoFocus
-                    className={styles.zenTextarea}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Aprende a planificar, redactar, diseñar y medir redes sociales..."
-                  />
+                <div>
+                  <label htmlFor="course-subtitle" className={styles.dualLabel}>
+                    Subtítulo o promesa breve
+                  </label>
+                  <div className={styles.underlineField}>
+                    <input
+                      id="course-subtitle"
+                      className={`${styles.zenInput} ${styles.zenInputMd}`}
+                      value={subtitle}
+                      onChange={(e) => setSubtitle(e.target.value)}
+                      placeholder="100% grabado, a tu ritmo y con acceso de por vida"
+                    />
+                  </div>
                 </div>
-              </>
-            )}
 
-            {fieldIndex === 5 && (
-              <>
-                <h2 className={styles.prompt}>Define la inversión (USD)</h2>
-                <p className={styles.hint}>
-                  El precio regular aparecerá tachado mientras la oferta de
-                  lanzamiento esté activa.
-                </p>
+                <div>
+                  <label htmlFor="course-desc" className={styles.dualLabel}>
+                    Descripción
+                  </label>
+                  <div className={styles.underlineField}>
+                    <textarea
+                      id="course-desc"
+                      className={styles.zenTextarea}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Qué aprenderá el estudiante al completar los módulos..."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bloque 2: Portada */}
+              <div className={styles.formBlock}>
+                <h3 className={styles.blockTitle}>Portada</h3>
+                <CloudinaryImageUploader value={coverUrl} onChange={setCoverUrl} />
+              </div>
+
+              {/* Bloque 3: Inversión */}
+              <div className={styles.formBlock}>
+                <div className={styles.blockHeaderRow}>
+                  <h3 className={styles.blockTitle}>Inversión y oferta</h3>
+                  {savingsPct > 0 && (
+                    <span className={styles.savingsBadge}>
+                      -{savingsPct}% oferta activa
+                    </span>
+                  )}
+                </div>
+
                 <div className={styles.dualGrid}>
                   <div>
-                    <span className={styles.dualLabel}>Precio regular</span>
+                    <label htmlFor="course-reg-price" className={styles.dualLabel}>
+                      Precio regular (USD)
+                    </label>
                     <div className={styles.underlineField}>
                       <input
-                        autoFocus
+                        id="course-reg-price"
                         type="number"
                         step="0.01"
-                        className={styles.zenInput}
+                        className={`${styles.zenInput} ${styles.zenInputMd}`}
                         value={regularPrice}
                         onChange={(e) => setRegularPrice(e.target.value)}
-                        onKeyDown={handleCourseFieldEnter}
                       />
                     </div>
                   </div>
                   <div>
-                    <span className={styles.dualLabel}>
-                      Precio de lanzamiento
-                    </span>
+                    <label htmlFor="course-launch-price" className={styles.dualLabel}>
+                      Precio de lanzamiento (USD)
+                    </label>
                     <div className={styles.underlineField}>
                       <input
+                        id="course-launch-price"
                         type="number"
                         step="0.01"
-                        className={styles.zenInput}
+                        className={`${styles.zenInput} ${styles.zenInputMd}`}
                         value={launchPrice}
                         onChange={(e) => setLaunchPrice(e.target.value)}
-                        onKeyDown={handleCourseFieldEnter}
                       />
                     </div>
                   </div>
-                </div>
-              </>
-            )}
-
-            {fieldIndex === 6 && (
-              <>
-                <h2 className={styles.prompt}>Fecha límite y cupos</h2>
-                <p className={styles.hint}>
-                  Ambos campos son opcionales. La fecha activa el contador
-                  regresivo en la página de venta.
-                </p>
-                <div className={styles.dualGrid}>
                   <div>
-                    <span className={styles.dualLabel}>
-                      Límite oferta lanzamiento
-                    </span>
+                    <label htmlFor="course-deadline" className={styles.dualLabel}>
+                      Límite de oferta (opcional)
+                    </label>
                     <div className={styles.underlineField}>
                       <input
+                        id="course-deadline"
                         type="datetime-local"
                         className={`${styles.zenInput} ${styles.zenInputMd}`}
                         value={launchDeadline}
@@ -954,11 +1206,14 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                     </div>
                   </div>
                   <div>
-                    <span className={styles.dualLabel}>Cupos máximos</span>
+                    <label htmlFor="course-spots" className={styles.dualLabel}>
+                      Cupos máximos (opcional)
+                    </label>
                     <div className={styles.underlineField}>
                       <input
+                        id="course-spots"
                         type="number"
-                        className={styles.zenInput}
+                        className={`${styles.zenInput} ${styles.zenInputMd}`}
                         value={maxSpots}
                         onChange={(e) => setMaxSpots(e.target.value)}
                         placeholder="Ilimitado"
@@ -966,87 +1221,41 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                     </div>
                   </div>
                 </div>
-              </>
-            )}
+              </div>
+            </div>
 
-            <div className={styles.stageControls}>
-              <div className={styles.arrowGroup}>
-                {fieldIndex > 0 && (
+            <div className={styles.editorBottom}>
+              <div>
+                {activeCourse && (
                   <button
                     type="button"
-                    onClick={() => setFieldIndex((prev) => prev - 1)}
-                    className={ui.btnGhost}
+                    onClick={handleDeleteCourse}
+                    className={styles.dangerTextBtn}
                   >
-                    <ArrowLeft size={15} strokeWidth={2.2} />
-                    Anterior
-                  </button>
-                )}
-
-                {fieldIndex < COURSE_TOTAL_FIELDS - 1 && (
-                  <button
-                    type="button"
-                    disabled={fieldIndex === 0 && !title.trim()}
-                    onClick={() => {
-                      if (fieldIndex === 0 && !slug.trim()) {
-                        setSlug(slugify(title));
-                      }
-                      setFieldIndex((prev) => prev + 1);
-                    }}
-                    className={ui.btnNavy}
-                  >
-                    Siguiente
-                    <ArrowRight size={15} strokeWidth={2.2} />
+                    Eliminar curso
                   </button>
                 )}
               </div>
 
-              {fieldIndex < COURSE_TOTAL_FIELDS - 1 &&
-                fieldIndex !== 2 &&
-                fieldIndex !== 4 && (
-                  <span className={styles.enterHint}>
-                    Pulsa Enter para continuar
-                  </span>
-                )}
-            </div>
-          </motion.div>
-
-          <div className={styles.editorBottom}>
-            <div className={styles.progressDots} aria-label="Campos del paso 1">
-              {Array.from({ length: COURSE_TOTAL_FIELDS }).map((_, idx) => (
+              <div className={styles.saveActions}>
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setFieldIndex(idx)}
-                  aria-label={`Ir al campo ${idx + 1}`}
-                  className={`${styles.dotBtn} ${
-                    idx === fieldIndex
-                      ? styles.active
-                      : idx < fieldIndex
-                        ? styles.done
-                        : ''
-                  }`}
-                />
-              ))}
-            </div>
-
-            <div className={styles.saveActions}>
-              <button
-                type="button"
-                disabled={savingCourse || !title.trim()}
-                onClick={() => saveCourse(false)}
-                className={ui.btnGhost}
-              >
-                {savingCourse ? 'Guardando...' : 'Solo guardar'}
-              </button>
-              <button
-                type="button"
-                disabled={savingCourse || !title.trim()}
-                onClick={() => saveCourse(true)}
-                className={ui.btnPrimary}
-              >
-                Guardar y pasar al paso 2
-                <ArrowRight size={15} strokeWidth={2.2} />
-              </button>
+                  disabled={savingCourse || !title.trim()}
+                  onClick={() => saveCourse(false)}
+                  className={ui.btnGhost}
+                >
+                  {savingCourse ? 'Guardando...' : 'Solo guardar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingCourse || !title.trim()}
+                  onClick={() => saveCourse(true)}
+                  className={ui.btnPrimary}
+                >
+                  Guardar y continuar
+                  <ArrowRight size={15} strokeWidth={2.2} />
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1055,35 +1264,31 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
       {/* ===================== MACRO-PASO 2: MÓDULOS ===================== */}
       {macroStep === 2 && !activeCourse && (
         <section className={styles.stageCard}>
-          <div className={styles.stageInner}>
+          <div className={styles.stageInnerWide}>
             <span className={styles.eyebrow}>Paso 02 · Estructura</span>
             <p className={styles.hint}>Cargando curso recién creado...</p>
           </div>
         </section>
       )}
+
       {macroStep === 2 && activeCourse && (
         <section className={styles.stageCard}>
-
           <motion.div
             key="macro-step-2"
-            className={styles.stageInner}
+            className={styles.stageInnerWide}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: EASE_ZAGA }}
           >
             <span className={styles.eyebrow}>Paso 02 · Estructura</span>
-            <h2 className={styles.prompt}>Agrega los módulos del curso</h2>
+            <h2 className={styles.prompt}>Módulos del curso</h2>
             <p className={styles.hint}>
-              Escribe el nombre de un módulo y pulsa Enter para añadirlo al
-              instante.
+              Añade, renombra o reordena los bloques principales del programa.
             </p>
 
             <div className={styles.inlineAddRow}>
-              <div
-                className={`${styles.underlineField} ${styles.inlineAddGrow}`}
-              >
+              <div className={`${styles.underlineField} ${styles.inlineAddGrow}`}>
                 <input
-                  autoFocus
                   className={`${styles.zenInput} ${styles.zenInputMd}`}
                   value={newModuleTitle}
                   onChange={(e) => setNewModuleTitle(e.target.value)}
@@ -1093,7 +1298,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                       handleAddModule();
                     }
                   }}
-                  placeholder="Ej. Fundamentos: estrategia y audiencia"
+                  placeholder="Nombre del nuevo módulo..."
                 />
               </div>
               <button
@@ -1109,63 +1314,137 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
             {sortedModules.length > 0 && (
               <div className={styles.itemsList}>
-                {sortedModules.map((mod) => (
-                  <div key={mod.id} className={styles.itemRow}>
-                    <div>
-                      <strong>
-                        {String(mod.position).padStart(2, '0')}. {mod.title}
-                      </strong>
-                      <small>
-                        {mod.lessons?.length ?? 0} clases ·{' '}
-                        {mod.quizzes?.length ?? 0} pruebas
-                      </small>
+                {sortedModules.map((mod, idx) => {
+                  const isRenaming = editingModuleId === mod.id;
+                  return (
+                    <div key={mod.id} className={styles.itemRow}>
+                      {isRenaming ? (
+                        <div className={styles.inlineEditWrap}>
+                          <div
+                            className={`${styles.underlineField} ${styles.inlineAddGrow}`}
+                          >
+                            <input
+                              autoFocus
+                              className={`${styles.zenInput} ${styles.zenInputMd}`}
+                              value={editingModuleTitle}
+                              onChange={(e) => setEditingModuleTitle(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  void handleSaveModuleRename(mod.id);
+                                }
+                                if (e.key === 'Escape') {
+                                  setEditingModuleId(null);
+                                }
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            className={ui.btnSmNavy}
+                            onClick={() => void handleSaveModuleRename(mod.id)}
+                          >
+                            <Check size={14} strokeWidth={2.2} />
+                            Guardar
+                          </button>
+                          <button
+                            type="button"
+                            className={ui.btnSmGhost}
+                            onClick={() => setEditingModuleId(null)}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <strong>
+                              {String(mod.position).padStart(2, '0')}. {mod.title}
+                            </strong>
+                            <small>
+                              {mod.lessons?.length ?? 0} clases ·{' '}
+                              {mod.quizzes?.length ?? 0} pruebas
+                            </small>
+                          </div>
+                          <div className={styles.rowActions}>
+                            <button
+                              type="button"
+                              className={styles.iconBtn}
+                              disabled={idx === 0}
+                              onClick={() => void handleMoveModule(idx, -1)}
+                              aria-label={`Subir módulo ${mod.title}`}
+                            >
+                              <ArrowUp size={14} strokeWidth={2} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconBtn}
+                              disabled={idx === sortedModules.length - 1}
+                              onClick={() => void handleMoveModule(idx, 1)}
+                              aria-label={`Bajar módulo ${mod.title}`}
+                            >
+                              <ArrowDown size={14} strokeWidth={2} />
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.iconBtn}
+                              onClick={() => {
+                                setEditingModuleId(mod.id);
+                                setEditingModuleTitle(mod.title);
+                              }}
+                              aria-label={`Renombrar módulo ${mod.title}`}
+                            >
+                              <Edit3 size={14} strokeWidth={2} />
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                              onClick={async () => {
+                                if (!confirm('¿Eliminar este módulo y su contenido?'))
+                                  return;
+                                await deleteModuleAction(mod.id);
+                                router.refresh();
+                              }}
+                              aria-label={`Eliminar módulo ${mod.title}`}
+                            >
+                              <Trash2 size={14} strokeWidth={2} />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                      onClick={async () => {
-                        if (!confirm('¿Eliminar este módulo y sus videos?'))
-                          return;
-                        await deleteModuleAction(mod.id);
-                        router.refresh();
-                      }}
-                      aria-label={`Eliminar módulo ${mod.title}`}
-                    >
-                      <Trash2 size={14} strokeWidth={2} />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
-          </motion.div>
 
-          <div className={styles.editorBottom}>
-            <button
-              type="button"
-              onClick={() => setMacroStep(1)}
-              className={styles.backLinkBtn}
-            >
-              <ArrowLeft size={14} strokeWidth={2.2} />
-              Volver al paso 1
-            </button>
-            <button
-              type="button"
-              disabled={sortedModules.length === 0}
-              onClick={() => setMacroStep(3)}
-              className={ui.btnPrimary}
-            >
-              Continuar a Clases
-              <ArrowRight size={15} strokeWidth={2.2} />
-            </button>
-          </div>
+            <div className={styles.editorBottom}>
+              <button
+                type="button"
+                onClick={() => setMacroStep(1)}
+                className={styles.backLinkBtn}
+              >
+                <ArrowLeft size={14} strokeWidth={2.2} />
+                Volver a Datos
+              </button>
+              <button
+                type="button"
+                disabled={sortedModules.length === 0}
+                onClick={() => setMacroStep(3)}
+                className={ui.btnPrimary}
+              >
+                Continuar a Clases
+                <ArrowRight size={15} strokeWidth={2.2} />
+              </button>
+            </div>
+          </motion.div>
         </section>
       )}
 
-      {/* ===================== MACRO-PASO 3: CLASES ===================== */}
+      {/* ===================== MACRO-PASO 3: CLASES (EDITOR EN 1 PÁGINA) ===================== */}
       {macroStep === 3 && activeCourse && (
         <section className={styles.stageCard}>
-
-          <div className={styles.stageInner}>
+          <div className={styles.stageInnerWide}>
             <span className={styles.eyebrow}>Paso 03 · Contenido en video</span>
 
             {!lessonFlowOpen ? (
@@ -1181,63 +1460,85 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                         effectiveModuleId === mod.id ? styles.active : ''
                       }`}
                     >
-                      M{mod.position}. {mod.title}
+                      M{mod.position}. {mod.title} ({mod.lessons?.length ?? 0})
                     </button>
                   ))}
                 </div>
 
                 {currentModule && (
                   <>
-                    {(currentModule.lessons ?? []).length > 0 && (
+                    {sortedLessons.length > 0 && (
                       <div className={styles.itemsList}>
-                        {[...(currentModule.lessons ?? [])]
-                          .sort((a, b) => a.position - b.position)
-                          .map((lesson) => (
-                            <div key={lesson.id} className={styles.itemRow}>
-                              <div>
-                                <strong>
-                                  {String(lesson.position).padStart(2, '0')}.{' '}
-                                  {lesson.title}
-                                </strong>
-                                <small>
+                        {sortedLessons.map((lesson, idx) => (
+                          <div key={lesson.id} className={styles.itemRow}>
+                            <div>
+                              <strong>
+                                {String(lesson.position).padStart(2, '0')}.{' '}
+                                {lesson.title}
+                              </strong>
+                              <div className={styles.metaChips}>
+                                <span
+                                  className={`${styles.metaChip} ${
+                                    lesson.bunny_video_id ? styles.metaChipOk : ''
+                                  }`}
+                                >
                                   {lesson.bunny_video_id
-                                    ? 'Video listo'
+                                    ? 'Video vinculado'
                                     : 'Sin video'}
-                                  {lesson.canva_template_url ? ' · Canva' : ''}
-                                  {lesson.notion_template_url
-                                    ? ' · Notion'
-                                    : ''}
-                                </small>
-                              </div>
-                              <div className={styles.rowActions}>
-                                <button
-                                  type="button"
-                                  className={styles.iconBtn}
-                                  onClick={() => startEditLesson(lesson)}
-                                  aria-label={`Editar clase ${lesson.title}`}
-                                >
-                                  <Edit3 size={14} strokeWidth={2} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                                  onClick={async () => {
-                                    if (
-                                      !confirm(
-                                        '¿Eliminar esta clase y su video?'
-                                      )
-                                    )
-                                      return;
-                                    await deleteLessonAction(lesson.id);
-                                    router.refresh();
-                                  }}
-                                  aria-label={`Eliminar clase ${lesson.title}`}
-                                >
-                                  <Trash2 size={14} strokeWidth={2} />
-                                </button>
+                                </span>
+                                {lesson.canva_template_url && (
+                                  <span className={styles.metaChip}>Canva</span>
+                                )}
+                                {lesson.notion_template_url && (
+                                  <span className={styles.metaChip}>Notion</span>
+                                )}
+                                {lesson.homework_instructions && (
+                                  <span className={styles.metaChip}>Tarea</span>
+                                )}
                               </div>
                             </div>
-                          ))}
+                            <div className={styles.rowActions}>
+                              <button
+                                type="button"
+                                className={styles.iconBtn}
+                                disabled={idx === 0}
+                                onClick={() => void handleMoveLesson(idx, -1)}
+                                aria-label={`Subir clase ${lesson.title}`}
+                              >
+                                <ArrowUp size={14} strokeWidth={2} />
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.iconBtn}
+                                disabled={idx === sortedLessons.length - 1}
+                                onClick={() => void handleMoveLesson(idx, 1)}
+                                aria-label={`Bajar clase ${lesson.title}`}
+                              >
+                                <ArrowDown size={14} strokeWidth={2} />
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.iconBtn}
+                                onClick={() => startEditLesson(lesson)}
+                                aria-label={`Editar clase ${lesson.title}`}
+                              >
+                                <Edit3 size={14} strokeWidth={2} />
+                              </button>
+                              <button
+                                type="button"
+                                className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                                onClick={async () => {
+                                  if (!confirm('¿Eliminar esta clase?')) return;
+                                  await deleteLessonAction(lesson.id);
+                                  router.refresh();
+                                }}
+                                aria-label={`Eliminar clase ${lesson.title}`}
+                              >
+                                <Trash2 size={14} strokeWidth={2} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
 
@@ -1253,12 +1554,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                 )}
               </>
             ) : (
-              <motion.div
-                key={`lesson-sub-${lessonSubStep}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: EASE_ZAGA }}
-              >
+              <div>
                 <div style={{ marginBottom: '1rem' }}>
                   <button
                     type="button"
@@ -1266,62 +1562,55 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                     onClick={() => setLessonFlowOpen(false)}
                   >
                     <ArrowLeft size={14} strokeWidth={2.2} />
-                    Cancelar y volver a lista
+                    Volver a la lista de clases
                   </button>
                 </div>
 
-                {lessonSubStep === 0 && (
-                  <>
-                    <h2 className={styles.prompt}>Título de la clase</h2>
-                    <p className={styles.hint}>
-                      Se usará también para nombrar automáticamente el video en
-                      Bunny Stream.
-                    </p>
+                <h2 className={styles.prompt} style={{ marginBottom: '1.25rem' }}>
+                  {editingLessonId ? 'Editar clase' : 'Nueva clase'}
+                </h2>
+
+                <div className={styles.formBlocks}>
+                  <div>
+                    <label htmlFor="lesson-title" className={styles.dualLabel}>
+                      Título de la clase
+                    </label>
                     <div className={styles.underlineField}>
                       <input
+                        id="lesson-title"
                         autoFocus
                         className={styles.zenInput}
                         value={lessonTitle}
                         onChange={(e) => setLessonTitle(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && lessonTitle.trim()) {
-                            e.preventDefault();
-                            setLessonSubStep(1);
-                          }
-                        }}
                         placeholder="Ej. Cómo definir tu cliente ideal con IA"
                       />
                     </div>
-                  </>
-                )}
+                  </div>
 
-                {lessonSubStep === 1 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      Sube el video de «{lessonTitle}»
-                    </h2>
-                    <p className={styles.hint}>
-                      Si decides reemplazarlo después, el archivo anterior se
-                      eliminará automáticamente.
-                    </p>
+                  <div>
+                    <span className={styles.dualLabel}>Video de la clase</span>
                     <BunnyVideoUploader
-                      key={editingLessonId ?? lessonTitle}
+                      key={editingLessonId ?? 'new-lesson'}
                       lessonTitle={lessonTitle}
                       currentVideoId={lessonVideoId}
                       onUploaded={setLessonVideoId}
                     />
-                  </>
-                )}
+                  </div>
 
-                {lessonSubStep === 2 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      Plantillas y recursos (opcional)
-                    </h2>
-                    <p className={styles.hint}>
-                      Pega enlaces de Canva, Notion o algún material
-                      complementario.
-                    </p>
+                  <button
+                    type="button"
+                    className={styles.collapseTrigger}
+                    onClick={() => setShowLessonResources((v) => !v)}
+                  >
+                    {showLessonResources ? (
+                      <ChevronUp size={15} strokeWidth={2} />
+                    ) : (
+                      <ChevronDown size={15} strokeWidth={2} />
+                    )}
+                    Plantillas y recursos (opcional)
+                  </button>
+
+                  {showLessonResources && (
                     <div className={styles.fieldStack}>
                       <div className={styles.underlineField}>
                         <input
@@ -1351,22 +1640,29 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                         />
                       </div>
                     </div>
-                  </>
-                )}
+                  )}
 
-                {lessonSubStep === 3 && (
-                  <>
-                    <h2 className={styles.prompt}>Notas y tarea práctica</h2>
-                    <p className={styles.hint}>
-                      Explica qué debe aplicar el alumno al terminar esta clase.
-                    </p>
+                  <button
+                    type="button"
+                    className={styles.collapseTrigger}
+                    onClick={() => setShowLessonNotes((v) => !v)}
+                  >
+                    {showLessonNotes ? (
+                      <ChevronUp size={15} strokeWidth={2} />
+                    ) : (
+                      <ChevronDown size={15} strokeWidth={2} />
+                    )}
+                    Notas y tarea práctica (opcional)
+                  </button>
+
+                  {showLessonNotes && (
                     <div className={styles.fieldStack}>
                       <div className={styles.underlineField}>
                         <textarea
                           className={styles.zenTextarea}
                           value={lessonDesc}
                           onChange={(e) => setLessonDesc(e.target.value)}
-                          placeholder="Resumen o notas de la clase (opcional)..."
+                          placeholder="Resumen o notas de la clase..."
                         />
                       </div>
                       <div className={styles.underlineField}>
@@ -1374,86 +1670,61 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                           className={styles.zenTextarea}
                           value={lessonHomework}
                           onChange={(e) => setLessonHomework(e.target.value)}
-                          placeholder="Consigna de la tarea práctica (opcional)..."
+                          placeholder="Consigna de la tarea práctica..."
                         />
                       </div>
                     </div>
-                  </>
-                )}
-
-                <div className={styles.stageControls}>
-                  <div className={styles.arrowGroup}>
-                    {lessonSubStep > 0 && (
-                      <button
-                        type="button"
-                        className={ui.btnGhost}
-                        onClick={() =>
-                          setLessonSubStep(
-                            (prev) => (prev - 1) as 0 | 1 | 2 | 3
-                          )
-                        }
-                      >
-                        <ArrowLeft size={15} strokeWidth={2.2} />
-                        Anterior
-                      </button>
-                    )}
-
-                    {lessonSubStep < 3 ? (
-                      <button
-                        type="button"
-                        disabled={lessonSubStep === 0 && !lessonTitle.trim()}
-                        className={ui.btnNavy}
-                        onClick={() =>
-                          setLessonSubStep(
-                            (prev) => (prev + 1) as 0 | 1 | 2 | 3
-                          )
-                        }
-                      >
-                        Siguiente
-                        <ArrowRight size={15} strokeWidth={2.2} />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={savingLesson}
-                        onClick={saveLesson}
-                        className={ui.btnPrimary}
-                      >
-                        {savingLesson ? 'Guardando...' : 'Guardar clase'}
-                      </button>
-                    )}
-                  </div>
+                  )}
                 </div>
-              </motion.div>
-            )}
-          </div>
 
-          <div className={styles.editorBottom}>
-            <button
-              type="button"
-              onClick={() => setMacroStep(2)}
-              className={styles.backLinkBtn}
-            >
-              <ArrowLeft size={14} strokeWidth={2.2} />
-              Volver a Módulos
-            </button>
-            <button
-              type="button"
-              onClick={() => setMacroStep(4)}
-              className={ui.btnPrimary}
-            >
-              Continuar a Pruebas
-              <ArrowRight size={15} strokeWidth={2.2} />
-            </button>
+                <div className={styles.editorBottom}>
+                  <button
+                    type="button"
+                    className={ui.btnGhost}
+                    onClick={() => setLessonFlowOpen(false)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingLesson || !lessonTitle.trim()}
+                    onClick={saveLesson}
+                    className={ui.btnPrimary}
+                  >
+                    {savingLesson ? 'Guardando...' : 'Guardar clase'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!lessonFlowOpen && (
+              <div className={styles.editorBottom}>
+                <button
+                  type="button"
+                  onClick={() => setMacroStep(2)}
+                  className={styles.backLinkBtn}
+                >
+                  <ArrowLeft size={14} strokeWidth={2.2} />
+                  Volver a Módulos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMacroStep(4)}
+                  className={ui.btnPrimary}
+                >
+                  Continuar a Pruebas
+                  <ArrowRight size={15} strokeWidth={2.2} />
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {/* ===================== MACRO-PASO 4: PRUEBAS ===================== */}
+      {/* ===================== MACRO-PASO 4: PRUEBAS ENRIQUECIDAS ===================== */}
       {macroStep === 4 && activeCourse && (
         <section className={styles.stageCard}>
-
-          <div className={styles.stageInner}>
+          <div className={styles.stageInnerWide}>
             <span className={styles.eyebrow}>
               Paso 04 · Evaluaciones interactivas
             </span>
@@ -1469,12 +1740,13 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                       onClick={() => {
                         setActiveModuleId(mod.id);
                         setSelectedQuizId('');
+                        setQuizDraftForId('');
                       }}
                       className={`${styles.pillTab} ${
                         effectiveModuleId === mod.id ? styles.active : ''
                       }`}
                     >
-                      M{mod.position}. {mod.title}
+                      M{mod.position}. {mod.title} ({mod.quizzes?.length ?? 0})
                     </button>
                   ))}
                 </div>
@@ -1495,7 +1767,7 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
-                              handleCreateQuiz();
+                              void handleCreateQuiz();
                             }
                           }}
                           placeholder="Nombre de nueva prueba..."
@@ -1519,8 +1791,8 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
                       <button
                         type="button"
-                        disabled={!newQuizTitle.trim()}
-                        onClick={handleCreateQuiz}
+                        disabled={savingQuiz || !newQuizTitle.trim()}
+                        onClick={() => void handleCreateQuiz()}
                         className={ui.btnGhost}
                       >
                         <Plus size={15} strokeWidth={2.2} />
@@ -1534,7 +1806,10 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                           <button
                             key={qz.id}
                             type="button"
-                            onClick={() => setSelectedQuizId(qz.id)}
+                            onClick={() => {
+                              setSelectedQuizId(qz.id);
+                              syncQuizDraft(qz);
+                            }}
                             className={`${styles.pillTab} ${
                               effectiveQuiz?.id === qz.id ? styles.active : ''
                             }`}
@@ -1547,24 +1822,182 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
 
                     {effectiveQuiz && (
                       <>
-                        {(effectiveQuiz.quiz_questions ?? []).length > 0 && (
+                        {/* Panel editable de ajustes de prueba */}
+                        <div className={styles.quizSettingsPanel}>
+                          <div className={styles.dualGrid}>
+                            <div>
+                              <label
+                                htmlFor="quiz-edit-title"
+                                className={styles.dualLabel}
+                              >
+                                Título de la prueba
+                              </label>
+                              <div className={styles.underlineField}>
+                                <input
+                                  id="quiz-edit-title"
+                                  className={`${styles.zenInput} ${styles.zenInputMd}`}
+                                  value={editQuizTitle}
+                                  onChange={(e) => setEditQuizTitle(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor="quiz-edit-passing"
+                                className={styles.dualLabel}
+                              >
+                                Nota mínima para aprobar (%)
+                              </label>
+                              <div className={styles.underlineField}>
+                                <input
+                                  id="quiz-edit-passing"
+                                  type="number"
+                                  min={1}
+                                  max={100}
+                                  className={`${styles.zenInput} ${styles.zenInputMd}`}
+                                  value={editQuizPassing}
+                                  onChange={(e) => setEditQuizPassing(e.target.value)}
+                                />
+                              </div>
+                              <div className={styles.quizPresetsRow}>
+                                {[60, 70, 80, 90].map((pct) => (
+                                  <button
+                                    key={pct}
+                                    type="button"
+                                    onClick={() => setEditQuizPassing(String(pct))}
+                                    className={`${styles.presetBtn} ${
+                                      Number(editQuizPassing) === pct
+                                        ? styles.active
+                                        : ''
+                                    }`}
+                                  >
+                                    {pct}%
+                                  </button>
+                                ))}
+                                {sortedQuestions.length > 0 && (
+                                  <span className={styles.quizStatNote}>
+                                    Aprueba con {requiredCorrectCount} de{' '}
+                                    {sortedQuestions.length} aciertos
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="quiz-edit-desc"
+                              className={styles.dualLabel}
+                            >
+                              Instrucciones para el alumno (opcional)
+                            </label>
+                            <div className={styles.underlineField}>
+                              <input
+                                id="quiz-edit-desc"
+                                className={`${styles.zenInput} ${styles.zenInputMd}`}
+                                value={editQuizDesc}
+                                onChange={(e) => setEditQuizDesc(e.target.value)}
+                                placeholder="Ej. Repasa el módulo 1 antes de responder."
+                              />
+                            </div>
+                          </div>
+
+                          <div className={styles.arrowGroup}>
+                            <button
+                              type="button"
+                              disabled={savingQuizSettings || !editQuizTitle.trim()}
+                              onClick={() => void handleSaveQuizSettings()}
+                              className={ui.btnSmNavy}
+                            >
+                              {savingQuizSettings
+                                ? 'Guardando...'
+                                : 'Guardar ajustes'}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.dangerTextBtn}
+                              onClick={async () => {
+                                if (!confirm('¿Eliminar esta prueba completa?'))
+                                  return;
+                                await deleteQuizAction(effectiveQuiz.id);
+                                setSelectedQuizId('');
+                                setQuizDraftForId('');
+                                router.refresh();
+                              }}
+                            >
+                              Eliminar prueba
+                            </button>
+                          </div>
+                        </div>
+
+                        {sortedQuestions.length > 0 && (
                           <div className={styles.itemsList}>
-                            {[...(effectiveQuiz.quiz_questions ?? [])]
-                              .sort((a, b) => a.position - b.position)
-                              .map((q, idx) => (
-                                <div key={q.id} className={styles.itemRow}>
-                                  <div>
-                                    <span className={styles.itemTag}>
-                                      {
-                                        QUESTION_TYPES.find(
-                                          (t) => t.id === q.question_type
-                                        )?.label
-                                      }
+                            {sortedQuestions.map((q, idx) => (
+                              <div key={q.id} className={styles.itemRow}>
+                                <div>
+                                  <span className={styles.itemTag}>
+                                    {
+                                      QUESTION_TYPES.find(
+                                        (t) => t.id === q.question_type
+                                      )?.label
+                                    }
+                                  </span>
+                                  <strong>
+                                    {idx + 1}. {q.question_text}
+                                  </strong>
+                                  <div className={styles.metaChips}>
+                                    <span className={styles.metaChip}>
+                                      {summarizeCorrectAnswer(q)}
                                     </span>
-                                    <strong>
-                                      {idx + 1}. {q.question_text}
-                                    </strong>
+                                    {q.explanation && (
+                                      <span
+                                        className={`${styles.metaChip} ${styles.metaChipOk}`}
+                                      >
+                                        Con explicación
+                                      </span>
+                                    )}
                                   </div>
+                                </div>
+                                <div className={styles.rowActions}>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    disabled={idx === 0}
+                                    onClick={() => void handleMoveQuestion(idx, -1)}
+                                    aria-label="Subir pregunta"
+                                  >
+                                    <ArrowUp size={14} strokeWidth={2} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    disabled={idx === sortedQuestions.length - 1}
+                                    onClick={() => void handleMoveQuestion(idx, 1)}
+                                    aria-label="Bajar pregunta"
+                                  >
+                                    <ArrowDown size={14} strokeWidth={2} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    onClick={async () => {
+                                      await duplicateQuizQuestionAction(q.id);
+                                      router.refresh();
+                                    }}
+                                    aria-label="Duplicar pregunta"
+                                    title="Duplicar pregunta"
+                                  >
+                                    <Copy size={14} strokeWidth={2} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.iconBtn}
+                                    onClick={() => startEditQuestion(q)}
+                                    aria-label="Editar pregunta"
+                                  >
+                                    <Edit3 size={14} strokeWidth={2} />
+                                  </button>
                                   <button
                                     type="button"
                                     className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
@@ -1577,45 +2010,26 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                                     <Trash2 size={14} strokeWidth={2} />
                                   </button>
                                 </div>
-                              ))}
+                              </div>
+                            ))}
                           </div>
                         )}
 
-                        <div className={styles.arrowGroup}>
-                          <button
-                            type="button"
-                            onClick={startNewQuestion}
-                            className={ui.btnNavy}
-                          >
-                            <Plus size={15} strokeWidth={2.2} />
-                            Añadir pregunta
-                          </button>
-                          <button
-                            type="button"
-                            className={ui.btnGhost}
-                            onClick={async () => {
-                              if (!confirm('¿Eliminar esta prueba completa?'))
-                                return;
-                              await deleteQuizAction(effectiveQuiz.id);
-                              setSelectedQuizId('');
-                              router.refresh();
-                            }}
-                          >
-                            Eliminar prueba
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={startNewQuestion}
+                          className={ui.btnNavy}
+                        >
+                          <Plus size={15} strokeWidth={2.2} />
+                          Añadir pregunta
+                        </button>
                       </>
                     )}
                   </>
                 )}
               </>
             ) : (
-              <motion.div
-                key={`q-sub-${questionSubStep}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: EASE_ZAGA }}
-              >
+              <div>
                 <div style={{ marginBottom: '1rem' }}>
                   <button
                     type="button"
@@ -1627,308 +2041,335 @@ export function CourseWizard({ courses }: { courses: WizardCourse[] }) {
                   </button>
                 </div>
 
-                {questionSubStep === 0 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      ¿Qué tipo de pregunta quieres crear?
-                    </h2>
-                    <div className={styles.choiceGrid}>
-                      {QUESTION_TYPES.map(({ id, label, desc, Icon }) => (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => {
-                            setQType(id);
-                            setQuestionSubStep(1);
-                          }}
-                          className={`${styles.choiceBtn} ${
-                            qType === id ? styles.active : ''
-                          }`}
-                        >
-                          <strong>
-                            <Icon size={16} strokeWidth={2} />
-                            {label}
-                          </strong>
-                          <small>{desc}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+                <h2 className={styles.prompt} style={{ marginBottom: '1.25rem' }}>
+                  {editingQuestionId ? 'Editar pregunta' : 'Nueva pregunta'}
+                </h2>
 
-                {questionSubStep === 1 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      {qType === 'fill_blank'
-                        ? 'Escribe la frase con espacio (___)'
-                        : 'Escribe el enunciado de la pregunta'}
-                    </h2>
-                    <p className={styles.hint}>
-                      {qType === 'fill_blank'
-                        ? 'Ejemplo: En ZAGA planificamos el calendario editorial dentro de ___.'
-                        : 'Sé claro y directo para que el alumno responda sin ambigüedades.'}
-                    </p>
-                    <div className={styles.underlineField}>
-                      <input
-                        autoFocus
-                        className={styles.zenInput}
-                        value={qText}
-                        onChange={(e) => setQText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && qText.trim()) {
-                            e.preventDefault();
-                            setQuestionSubStep(2);
-                          }
-                        }}
-                        placeholder="Escribe aquí..."
-                      />
-                    </div>
-                  </>
-                )}
-
-                {questionSubStep === 2 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      Define la respuesta correcta
-                    </h2>
-
-                    {(qType === 'single_choice' ||
-                      qType === 'multiple_choice') && (
-                      <div>
-                        <p className={styles.hint}>
-                          {qType === 'single_choice'
-                            ? 'Escribe las opciones y marca la única correcta.'
-                            : 'Escribe las opciones y marca todas las correctas.'}
-                        </p>
-                        {qOptions.map((opt, idx) => (
-                          <div key={idx} className={styles.optionEditorRow}>
-                            {qType === 'single_choice' ? (
-                              <input
-                                type="radio"
-                                name="zen-single-ans"
-                                checked={qSingleCorrect === idx}
-                                onChange={() => setQSingleCorrect(idx)}
-                              />
-                            ) : (
-                              <input
-                                type="checkbox"
-                                checked={qMultiCorrect.includes(idx)}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setQMultiCorrect([...qMultiCorrect, idx]);
-                                  } else {
-                                    setQMultiCorrect(
-                                      qMultiCorrect.filter((i) => i !== idx)
-                                    );
-                                  }
-                                }}
-                              />
-                            )}
-                            <div className={styles.underlineField}>
-                              <input
-                                className={`${styles.zenInput} ${styles.zenInputMd}`}
-                                value={opt}
-                                onChange={(e) => {
-                                  const next = [...qOptions];
-                                  next[idx] = e.target.value;
-                                  setQOptions(next);
-                                }}
-                                placeholder={`Opción ${idx + 1}`}
-                              />
-                            </div>
-                            {qOptions.length > 2 && (
-                              <button
-                                type="button"
-                                className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                                onClick={() => {
-                                  setQOptions(
-                                    qOptions.filter((_, i) => i !== idx)
-                                  );
-                                  setQSingleCorrect((prev) =>
-                                    prev === idx
-                                      ? 0
-                                      : prev > idx
-                                        ? prev - 1
-                                        : prev
-                                  );
-                                  setQMultiCorrect((prev) =>
-                                    prev
-                                      .filter((i) => i !== idx)
-                                      .map((i) => (i > idx ? i - 1 : i))
-                                  );
-                                }}
-                                aria-label={`Eliminar opción ${idx + 1}`}
-                              >
-                                <Trash2 size={14} strokeWidth={2} />
-                              </button>
-                            )}
-                          </div>
+                <div className={styles.questionEditorSplit}>
+                  <div className={styles.fieldStack}>
+                    <div>
+                      <span className={styles.dualLabel}>Tipo de pregunta</span>
+                      <div className={styles.typePills}>
+                        {QUESTION_TYPES.map(({ id, label, Icon }) => (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setQType(id)}
+                            className={`${styles.typePill} ${
+                              qType === id ? styles.active : ''
+                            }`}
+                          >
+                            <Icon size={15} strokeWidth={2} />
+                            <span>{label}</span>
+                          </button>
                         ))}
-                        {qOptions.length < 6 && (
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className={styles.blockHeaderRow}>
+                        <label htmlFor="q-text-input" className={styles.dualLabel}>
+                          {qType === 'fill_blank'
+                            ? 'Frase con espacio en blanco (___)'
+                            : 'Enunciado'}
+                        </label>
+                        {qType === 'fill_blank' && (
                           <button
                             type="button"
-                            className={ui.btnSmGhost}
-                            style={{ marginTop: '0.5rem' }}
-                            onClick={() => setQOptions([...qOptions, ''])}
+                            className={styles.helperMiniBtn}
+                            onClick={() =>
+                              setQText((prev) =>
+                                prev.includes('___')
+                                  ? prev
+                                  : `${prev.trim()} ___`.trim()
+                              )
+                            }
                           >
-                            <Plus size={13} strokeWidth={2.2} />
-                            Otra opción
+                            + Insertar ___
                           </button>
                         )}
                       </div>
-                    )}
-
-                    {qType === 'true_false' && (
-                      <div className={styles.choiceGrid}>
-                        <button
-                          type="button"
-                          onClick={() => setQTrueFalseCorrect(0)}
-                          className={`${styles.choiceBtn} ${
-                            qTrueFalseCorrect === 0 ? styles.active : ''
-                          }`}
-                        >
-                          <strong>Verdadero</strong>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setQTrueFalseCorrect(1)}
-                          className={`${styles.choiceBtn} ${
-                            qTrueFalseCorrect === 1 ? styles.active : ''
-                          }`}
-                        >
-                          <strong>Falso</strong>
-                        </button>
+                      <div className={styles.underlineField}>
+                        <input
+                          id="q-text-input"
+                          autoFocus
+                          className={`${styles.zenInput} ${styles.zenInputMd}`}
+                          value={qText}
+                          onChange={(e) => setQText(e.target.value)}
+                          placeholder={
+                            qType === 'fill_blank'
+                              ? 'Ej. En ZAGA planificamos el calendario dentro de ___.'
+                              : 'Escribe la pregunta para el alumno...'
+                          }
+                        />
                       </div>
-                    )}
+                    </div>
 
-                    {qType === 'fill_blank' && (
-                      <>
-                        <p className={styles.hint}>
-                          Separa respuestas válidas o sinónimos con coma (ignora
-                          mayúsculas y tildes).
-                        </p>
+                    <div>
+                      <span className={styles.dualLabel}>
+                        {qType === 'single_choice'
+                          ? 'Opciones (marca la correcta)'
+                          : qType === 'multiple_choice'
+                            ? 'Opciones (marca todas las correctas)'
+                            : qType === 'true_false'
+                              ? 'Respuesta correcta'
+                              : 'Respuestas válidas (separadas por coma)'}
+                      </span>
+
+                      {(qType === 'single_choice' ||
+                        qType === 'multiple_choice') && (
+                        <div>
+                          {qOptions.map((opt, idx) => (
+                            <div key={idx} className={styles.optionEditorRow}>
+                              <span className={styles.optionLetter}>
+                                {OPTION_LETTERS[idx] ?? idx + 1}
+                              </span>
+                              {qType === 'single_choice' ? (
+                                <input
+                                  type="radio"
+                                  name="zen-single-ans"
+                                  checked={qSingleCorrect === idx}
+                                  onChange={() => setQSingleCorrect(idx)}
+                                  aria-label={`Marcar opción ${OPTION_LETTERS[idx] ?? idx + 1} como correcta`}
+                                />
+                              ) : (
+                                <input
+                                  type="checkbox"
+                                  checked={qMultiCorrect.includes(idx)}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setQMultiCorrect([...qMultiCorrect, idx]);
+                                    } else {
+                                      setQMultiCorrect(
+                                        qMultiCorrect.filter((i) => i !== idx)
+                                      );
+                                    }
+                                  }}
+                                  aria-label={`Marcar opción ${OPTION_LETTERS[idx] ?? idx + 1} como correcta`}
+                                />
+                              )}
+                              <div className={styles.underlineField}>
+                                <input
+                                  className={`${styles.zenInput} ${styles.zenInputMd}`}
+                                  value={opt}
+                                  onChange={(e) => {
+                                    const next = [...qOptions];
+                                    next[idx] = e.target.value;
+                                    setQOptions(next);
+                                  }}
+                                  placeholder={`Opción ${OPTION_LETTERS[idx] ?? idx + 1}`}
+                                />
+                              </div>
+                              {qOptions.length > 2 && (
+                                <button
+                                  type="button"
+                                  className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                                  onClick={() => {
+                                    setQOptions(
+                                      qOptions.filter((_, i) => i !== idx)
+                                    );
+                                    setQSingleCorrect((prev) =>
+                                      prev === idx
+                                        ? 0
+                                        : prev > idx
+                                          ? prev - 1
+                                          : prev
+                                    );
+                                    setQMultiCorrect((prev) =>
+                                      prev
+                                        .filter((i) => i !== idx)
+                                        .map((i) => (i > idx ? i - 1 : i))
+                                    );
+                                  }}
+                                  aria-label={`Eliminar opción ${idx + 1}`}
+                                >
+                                  <Trash2 size={14} strokeWidth={2} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          {qOptions.length < 6 && (
+                            <button
+                              type="button"
+                              className={ui.btnSmGhost}
+                              onClick={() => setQOptions([...qOptions, ''])}
+                            >
+                              <Plus size={13} strokeWidth={2.2} />
+                              Otra opción
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {qType === 'true_false' && (
+                        <div className={styles.choiceGrid}>
+                          <button
+                            type="button"
+                            onClick={() => setQTrueFalseCorrect(0)}
+                            className={`${styles.choiceBtn} ${
+                              qTrueFalseCorrect === 0 ? styles.active : ''
+                            }`}
+                          >
+                            <strong>Verdadero</strong>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setQTrueFalseCorrect(1)}
+                            className={`${styles.choiceBtn} ${
+                              qTrueFalseCorrect === 1 ? styles.active : ''
+                            }`}
+                          >
+                            <strong>Falso</strong>
+                          </button>
+                        </div>
+                      )}
+
+                      {qType === 'fill_blank' && (
                         <div className={styles.underlineField}>
                           <input
-                            autoFocus
-                            className={styles.zenInput}
+                            className={`${styles.zenInput} ${styles.zenInputMd}`}
                             value={qFillAnswers}
                             onChange={(e) => setQFillAnswers(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && qFillAnswers.trim()) {
-                                e.preventDefault();
-                                setQuestionSubStep(3);
-                              }
-                            }}
                             placeholder="Ej. Notion, notion.so"
                           />
                         </div>
-                      </>
-                    )}
-                  </>
-                )}
-
-                {questionSubStep === 3 && (
-                  <>
-                    <h2 className={styles.prompt}>
-                      Retroalimentación (opcional)
-                    </h2>
-                    <p className={styles.hint}>
-                      Un breve mensaje que el alumno verá al recibir su
-                      calificación.
-                    </p>
-                    <div className={styles.underlineField}>
-                      <input
-                        autoFocus
-                        className={styles.zenInput}
-                        value={qExplanation}
-                        onChange={(e) => setQExplanation(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            saveQuestion();
-                          }
-                        }}
-                        placeholder="Ej. Exacto, Notion centraliza el calendario editorial."
-                      />
+                      )}
                     </div>
-                  </>
-                )}
 
-                <div className={styles.stageControls}>
-                  <div className={styles.arrowGroup}>
-                    {questionSubStep > 0 && (
+                    <div>
+                      <label htmlFor="q-expl-input" className={styles.dualLabel}>
+                        Retroalimentación al responder (opcional)
+                      </label>
+                      <div className={styles.underlineField}>
+                        <input
+                          id="q-expl-input"
+                          className={`${styles.zenInput} ${styles.zenInputMd}`}
+                          value={qExplanation}
+                          onChange={(e) => setQExplanation(e.target.value)}
+                          placeholder="Breve explicación tras calificar..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Vista previa en vivo para el alumno */}
+                  <aside className={styles.previewCard} aria-label="Vista previa del alumno">
+                    <span className={styles.previewEyebrow}>
+                      Vista previa del alumno
+                    </span>
+                    <h3 className={styles.previewQuestion}>
+                      {qText.trim() || 'Tu enunciado aparecerá aquí...'}
+                    </h3>
+
+                    <div className={styles.previewOptions}>
+                      {(qType === 'single_choice' ||
+                        qType === 'multiple_choice') &&
+                        qOptions.map((opt, idx) => {
+                          const isCorrect =
+                            qType === 'single_choice'
+                              ? qSingleCorrect === idx
+                              : qMultiCorrect.includes(idx);
+                          return (
+                            <div
+                              key={idx}
+                              className={`${styles.previewOpt} ${
+                                isCorrect ? styles.isCorrect : ''
+                              }`}
+                            >
+                              <span className={styles.optionLetter}>
+                                {OPTION_LETTERS[idx] ?? idx + 1}
+                              </span>
+                              <span>
+                                {opt.trim() ||
+                                  `Opción ${OPTION_LETTERS[idx] ?? idx + 1}`}
+                              </span>
+                            </div>
+                          );
+                        })}
+
+                      {qType === 'true_false' &&
+                        ['Verdadero', 'Falso'].map((lbl, idx) => (
+                          <div
+                            key={lbl}
+                            className={`${styles.previewOpt} ${
+                              qTrueFalseCorrect === idx ? styles.isCorrect : ''
+                            }`}
+                          >
+                            <span>{lbl}</span>
+                          </div>
+                        ))}
+
+                      {qType === 'fill_blank' && (
+                        <div className={styles.previewOpt}>
+                          <span>
+                            Campo de texto (acepta:{' '}
+                            {qFillAnswers.trim() || '...'})
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {qExplanation.trim() && (
+                      <div className={styles.previewExplanation}>
+                        <strong>Retroalimentación:</strong> {qExplanation}
+                      </div>
+                    )}
+                  </aside>
+                </div>
+
+                <div className={styles.editorBottom}>
+                  <button
+                    type="button"
+                    className={ui.btnGhost}
+                    onClick={() => setQuestionFlowOpen(false)}
+                  >
+                    Cancelar
+                  </button>
+                  <div className={styles.saveActions}>
+                    {!editingQuestionId && (
                       <button
                         type="button"
+                        disabled={savingQuestion || !qText.trim()}
+                        onClick={() => void saveQuestion(true)}
                         className={ui.btnGhost}
-                        onClick={() =>
-                          setQuestionSubStep(
-                            (prev) => (prev - 1) as 0 | 1 | 2 | 3
-                          )
-                        }
                       >
-                        <ArrowLeft size={15} strokeWidth={2.2} />
-                        Anterior
+                        Guardar y añadir otra
                       </button>
                     )}
-
-                    {questionSubStep > 0 && questionSubStep < 3 && (
-                      <button
-                        type="button"
-                        disabled={
-                          (questionSubStep === 1 && !qText.trim()) ||
-                          (questionSubStep === 2 &&
-                            (((qType === 'single_choice' ||
-                              qType === 'multiple_choice') &&
-                              qOptions.filter((o) => o.trim().length > 0)
-                                .length < 2) ||
-                              (qType === 'fill_blank' && !qFillAnswers.trim())))
-                        }
-                        className={ui.btnNavy}
-                        onClick={() =>
-                          setQuestionSubStep(
-                            (prev) => (prev + 1) as 0 | 1 | 2 | 3
-                          )
-                        }
-                      >
-                        Siguiente
-                        <ArrowRight size={15} strokeWidth={2.2} />
-                      </button>
-                    )}
-
-                    {questionSubStep === 3 && (
-                      <button
-                        type="button"
-                        disabled={savingQuestion}
-                        onClick={saveQuestion}
-                        className={ui.btnPrimary}
-                      >
-                        {savingQuestion ? 'Guardando...' : 'Guardar pregunta'}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={savingQuestion || !qText.trim()}
+                      onClick={() => void saveQuestion(false)}
+                      className={ui.btnPrimary}
+                    >
+                      {savingQuestion ? 'Guardando...' : 'Guardar pregunta'}
+                    </button>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )}
-          </div>
 
-          <div className={styles.editorBottom}>
-            <button
-              type="button"
-              onClick={() => setMacroStep(3)}
-              className={styles.backLinkBtn}
-            >
-              <ArrowLeft size={14} strokeWidth={2.2} />
-              Volver a Clases
-            </button>
-            <a
-              href={`/curso/aula/${activeCourse.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={ui.btnPrimary}
-            >
-              Previsualizar en el Aula
-              <ExternalLink size={14} strokeWidth={2.2} />
-            </a>
+            {!questionFlowOpen && (
+              <div className={styles.editorBottom}>
+                <button
+                  type="button"
+                  onClick={() => setMacroStep(3)}
+                  className={styles.backLinkBtn}
+                >
+                  <ArrowLeft size={14} strokeWidth={2.2} />
+                  Volver a Clases
+                </button>
+                <a
+                  href={`/curso/aula/${activeCourse.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={ui.btnPrimary}
+                >
+                  Previsualizar en el Aula
+                  <ExternalLink size={14} strokeWidth={2.2} />
+                </a>
+              </div>
+            )}
           </div>
         </section>
       )}

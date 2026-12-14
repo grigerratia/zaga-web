@@ -3,13 +3,19 @@
 import { revalidatePath } from 'next/cache';
 import { requireSuperadmin } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { deleteBunnyVideo } from '@/lib/bunny/stream';
 import {
+  deleteBunnyVideo,
+  listBunnyVideos,
+  type BunnyLibraryVideo,
+} from '@/lib/bunny/stream';
+import {
+  sendAdminInviteEmail,
   sendClassroomAccessEmail,
   sendCourseUnlockedEmail,
 } from '@/lib/email/resend';
 import { getSafeSiteUrl, isUuid } from '@/lib/security';
 import {
+  adminInviteSchema,
   courseSchema,
   enrollmentStatusSchema,
   leadStatusSchema,
@@ -17,12 +23,37 @@ import {
   moduleSchema,
   quizQuestionSchema,
   quizSchema,
+  reorderSchema,
   siteSettingsSchema,
+  updateModuleSchema,
+  updateQuizSchema,
 } from '@/lib/validators/admin';
 
 type ActionResult<T = undefined> =
   | { ok: true; data?: T; message?: string }
   | { ok: false; error: string };
+
+async function deleteBunnyVideosIfUnreferenced(
+  supabase: Awaited<ReturnType<typeof requireSuperadmin>>['supabase'],
+  videoIds: Array<string | null | undefined>
+) {
+  const uniqueIds = Array.from(
+    new Set(videoIds.filter((vid): vid is string => Boolean(vid && isUuid(vid))))
+  );
+  if (uniqueIds.length === 0) return;
+
+  await Promise.allSettled(
+    uniqueIds.map(async (vid) => {
+      const { count } = await supabase
+        .from('lessons')
+        .select('id', { count: 'exact', head: true })
+        .eq('bunny_video_id', vid);
+      if ((count ?? 0) === 0) {
+        await deleteBunnyVideo(vid);
+      }
+    })
+  );
+}
 
 // ============================================================
 // 1. CURSOS (Precios, fecha límite y datos editables)
@@ -61,6 +92,36 @@ export async function upsertCourseAction(
   }
 }
 
+export async function deleteCourseAction(courseId: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    if (!isUuid(courseId)) {
+      return { ok: false, error: 'Curso inválido.' };
+    }
+
+    const { data: lessons } = await supabase
+      .from('lessons')
+      .select('bunny_video_id, modules!inner(course_id)')
+      .eq('modules.course_id', courseId);
+
+    const { error } = await supabase.from('courses').delete().eq('id', courseId);
+    if (error) return { ok: false, error: error.message };
+
+    await deleteBunnyVideosIfUnreferenced(
+      supabase,
+      (lessons ?? []).map((l) => l.bunny_video_id)
+    );
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso', 'layout');
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
+    return { ok: true, message: 'Curso eliminado.' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
 // ============================================================
 // 2. MÓDULOS
 // ============================================================
@@ -85,6 +146,63 @@ export async function createModuleAction(input: unknown): Promise<ActionResult> 
   }
 }
 
+export async function updateModuleAction(input: unknown): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    const parsed = updateModuleSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+    }
+
+    const { error } = await supabase
+      .from('modules')
+      .update({ title: parsed.data.title })
+      .eq('id', parsed.data.id);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso', 'layout');
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
+    return { ok: true, message: 'Módulo actualizado.' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function reorderModulesAction(input: unknown): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    const parsed = reorderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: 'Orden de módulos inválido.' };
+    }
+
+    const { parent_id, ordered_ids } = parsed.data;
+    const results = await Promise.all(
+      ordered_ids.map((id, idx) =>
+        supabase
+          .from('modules')
+          .update({ position: idx + 1 })
+          .eq('id', id)
+          .eq('course_id', parent_id)
+      )
+    );
+
+    const failed = results.find((r) => r.error);
+    if (failed?.error) return { ok: false, error: failed.error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso', 'layout');
+    revalidatePath('/curso/aula', 'layout');
+    revalidatePath('/');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
 export async function deleteModuleAction(moduleId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
@@ -101,13 +219,10 @@ export async function deleteModuleAction(moduleId: string): Promise<ActionResult
     const { error } = await supabase.from('modules').delete().eq('id', moduleId);
     if (error) return { ok: false, error: error.message };
 
-    const videoIds = (lessons ?? [])
-      .map((l) => l.bunny_video_id)
-      .filter((vid): vid is string => Boolean(vid && isUuid(vid)));
-
-    if (videoIds.length > 0) {
-      await Promise.allSettled(videoIds.map((vid) => deleteBunnyVideo(vid)));
-    }
+    await deleteBunnyVideosIfUnreferenced(
+      supabase,
+      (lessons ?? []).map((l) => l.bunny_video_id)
+    );
 
     revalidatePath('/admin/cursos');
     revalidatePath('/curso', 'layout');
@@ -160,9 +275,9 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
 
     if (error) return { ok: false, error: error.message };
 
-    // Borrar el video anterior en Bunny únicamente después de confirmar el guardado en BD
+    // Borrar el video anterior en Bunny únicamente si ninguna otra clase lo referencia
     if (oldVideoId && isUuid(oldVideoId)) {
-      await deleteBunnyVideo(oldVideoId).catch(() => null);
+      await deleteBunnyVideosIfUnreferenced(supabase, [oldVideoId]);
     }
 
     revalidatePath('/admin/cursos');
@@ -173,11 +288,59 @@ export async function upsertLessonAction(input: unknown): Promise<ActionResult> 
   }
 }
 
+export async function reorderLessonsAction(input: unknown): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    const parsed = reorderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: 'Orden de clases inválido.' };
+    }
+
+    const { parent_id, ordered_ids } = parsed.data;
+    const results = await Promise.all(
+      ordered_ids.map((id, idx) =>
+        supabase
+          .from('lessons')
+          .update({ position: idx + 1 })
+          .eq('id', id)
+          .eq('module_id', parent_id)
+      )
+    );
+
+    const failed = results.find((r) => r.error);
+    if (failed?.error) return { ok: false, error: failed.error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function listBunnyVideosAction(): Promise<
+  ActionResult<BunnyLibraryVideo[]>
+> {
+  try {
+    await requireSuperadmin();
+    const videos = await listBunnyVideos();
+    return { ok: true, data: videos };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'No se pudo consultar la biblioteca de Bunny.',
+    };
+  }
+}
+
 export async function cleanupBunnyVideoAction(videoId: string): Promise<void> {
   if (!videoId || !isUuid(videoId)) return;
   try {
-    await requireSuperadmin();
-    await deleteBunnyVideo(videoId);
+    const { supabase } = await requireSuperadmin();
+    await deleteBunnyVideosIfUnreferenced(supabase, [videoId]);
   } catch {
     // Silencioso para no interrumpir la experiencia si el video ya fue borrado
   }
@@ -199,8 +362,8 @@ export async function deleteLessonAction(lessonId: string): Promise<ActionResult
     const { error } = await supabase.from('lessons').delete().eq('id', lessonId);
     if (error) return { ok: false, error: error.message };
 
-    if (existing?.bunny_video_id && isUuid(existing.bunny_video_id)) {
-      await deleteBunnyVideo(existing.bunny_video_id).catch(() => null);
+    if (existing?.bunny_video_id) {
+      await deleteBunnyVideosIfUnreferenced(supabase, [existing.bunny_video_id]);
     }
 
     revalidatePath('/admin/cursos');
@@ -240,6 +403,26 @@ export async function createQuizAction(
   }
 }
 
+export async function updateQuizAction(input: unknown): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    const parsed = updateQuizSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+    }
+
+    const { id, ...rest } = parsed.data;
+    const { error } = await supabase.from('quizzes').update(rest).eq('id', id);
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
+    return { ok: true, message: 'Prueba actualizada.' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
 export async function deleteQuizAction(quizId: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
@@ -258,7 +441,9 @@ export async function deleteQuizAction(quizId: string): Promise<ActionResult> {
   }
 }
 
-export async function addQuizQuestionAction(input: unknown): Promise<ActionResult> {
+export async function upsertQuizQuestionAction(
+  input: unknown
+): Promise<ActionResult> {
   try {
     const { supabase } = await requireSuperadmin();
     const parsed = quizQuestionSchema.safeParse(input);
@@ -283,7 +468,7 @@ export async function addQuizQuestionAction(input: unknown): Promise<ActionResul
         ? q.correct_answer
         : null;
 
-    const { error } = await supabase.from('quiz_questions').insert({
+    const payload = {
       quiz_id: q.quiz_id,
       question_type: q.question_type,
       question_text: q.question_text,
@@ -292,13 +477,106 @@ export async function addQuizQuestionAction(input: unknown): Promise<ActionResul
       correct_option_index: legacyIndex,
       explanation: q.explanation || null,
       position: q.position,
+    };
+
+    const { error } = q.id
+      ? await supabase.from('quiz_questions').update(payload).eq('id', q.id)
+      : await supabase.from('quiz_questions').insert(payload);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
+    return {
+      ok: true,
+      message: q.id ? 'Pregunta actualizada.' : 'Pregunta agregada.',
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function addQuizQuestionAction(input: unknown): Promise<ActionResult> {
+  return upsertQuizQuestionAction(input);
+}
+
+export async function duplicateQuizQuestionAction(
+  questionId: string
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    if (!isUuid(questionId)) {
+      return { ok: false, error: 'Pregunta inválida.' };
+    }
+
+    const { data: source, error: fetchError } = await supabase
+      .from('quiz_questions')
+      .select('*')
+      .eq('id', questionId)
+      .single();
+
+    if (fetchError || !source) {
+      return { ok: false, error: 'Pregunta no encontrada.' };
+    }
+
+    const { data: lastRow } = await supabase
+      .from('quiz_questions')
+      .select('position')
+      .eq('quiz_id', source.quiz_id)
+      .order('position', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextPos = (lastRow?.position ?? 0) + 1;
+
+    const { error } = await supabase.from('quiz_questions').insert({
+      quiz_id: source.quiz_id,
+      question_type: source.question_type,
+      question_text: `${source.question_text} (copia)`,
+      options: source.options,
+      correct_answer: source.correct_answer,
+      correct_option_index: source.correct_option_index,
+      explanation: source.explanation,
+      position: nextPos,
     });
 
     if (error) return { ok: false, error: error.message };
 
     revalidatePath('/admin/cursos');
     revalidatePath('/curso/aula', 'layout');
-    return { ok: true, message: 'Pregunta agregada.' };
+    return { ok: true, message: 'Pregunta duplicada.' };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+export async function reorderQuizQuestionsAction(
+  input: unknown
+): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireSuperadmin();
+    const parsed = reorderSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: 'Orden de preguntas inválido.' };
+    }
+
+    const { parent_id, ordered_ids } = parsed.data;
+    const results = await Promise.all(
+      ordered_ids.map((id, idx) =>
+        supabase
+          .from('quiz_questions')
+          .update({ position: idx + 1 })
+          .eq('id', id)
+          .eq('quiz_id', parent_id)
+      )
+    );
+
+    const failed = results.find((r) => r.error);
+    if (failed?.error) return { ok: false, error: failed.error.message };
+
+    revalidatePath('/admin/cursos');
+    revalidatePath('/curso/aula', 'layout');
+    return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
   }
@@ -621,5 +899,150 @@ export async function updateLeadStatusAction(
     return { ok: true, message: 'Estado del contacto actualizado.' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Error inesperado' };
+  }
+}
+
+// ============================================================
+// 7. EQUIPO ADMINISTRADOR (Solo Superadmin)
+// ============================================================
+export async function inviteAdminAction(input: unknown): Promise<ActionResult> {
+  try {
+    await requireSuperadmin();
+    const parsed = adminInviteSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+    }
+
+    const email = parsed.data.email.toLowerCase();
+    const fullName = parsed.data.full_name;
+    const admin = createAdminClient();
+    const siteUrl = getSafeSiteUrl();
+
+    const { data: existingProfile } = await admin
+      .from('profiles')
+      .select('id, full_name, role')
+      .ilike('email', email)
+      .limit(1)
+      .maybeSingle();
+
+    let loginUrl = `${siteUrl}/login?next=/admin`;
+    let needsPasswordSetup = false;
+
+    if (existingProfile) {
+      const { error: updateErr } = await admin
+        .from('profiles')
+        .update({
+          role: 'superadmin',
+          ...(existingProfile.full_name?.trim() ? {} : { full_name: fullName }),
+        })
+        .eq('id', existingProfile.id);
+
+      if (updateErr) {
+        return { ok: false, error: updateErr.message };
+      }
+    } else {
+      const { data: created, error: createErr } =
+        await admin.auth.admin.createUser({
+          email,
+          email_confirm: true,
+          user_metadata: { full_name: fullName },
+        });
+
+      if (createErr || !created.user) {
+        return {
+          ok: false,
+          error: `No se pudo crear la cuenta: ${createErr?.message ?? 'Error desconocido'}`,
+        };
+      }
+
+      const { error: roleErr } = await admin
+        .from('profiles')
+        .update({ role: 'superadmin', full_name: fullName })
+        .eq('id', created.user.id);
+
+      if (roleErr) {
+        return { ok: false, error: roleErr.message };
+      }
+
+      const { data: linkData, error: linkErr } =
+        await admin.auth.admin.generateLink({
+          type: 'recovery',
+          email,
+          options: {
+            redirectTo: `${siteUrl}/auth/confirm?next=/actualizar-clave`,
+          },
+        });
+
+      if (!linkErr && linkData?.properties?.action_link) {
+        loginUrl = linkData.properties.action_link;
+        needsPasswordSetup = true;
+      }
+    }
+
+    await sendAdminInviteEmail({
+      to: email,
+      fullName,
+      loginUrl,
+      needsPasswordSetup,
+    });
+
+    revalidatePath('/admin/configuracion');
+    return {
+      ok: true,
+      message: existingProfile
+        ? `${email} promovido a administrador y notificado por correo.`
+        : `Invitación de administrador enviada a ${email}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error invitando administrador',
+    };
+  }
+}
+
+export async function revokeAdminAction(
+  profileId: string
+): Promise<ActionResult> {
+  try {
+    const { user } = await requireSuperadmin();
+    if (!isUuid(profileId)) {
+      return { ok: false, error: 'Usuario inválido.' };
+    }
+
+    if (profileId === user.id) {
+      return {
+        ok: false,
+        error: 'No puedes quitarte el acceso a tu propia cuenta.',
+      };
+    }
+
+    const admin = createAdminClient();
+    const { count } = await admin
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'superadmin');
+
+    if ((count ?? 0) <= 1) {
+      return {
+        ok: false,
+        error: 'Debe quedar al menos un administrador activo.',
+      };
+    }
+
+    const { error } = await admin
+      .from('profiles')
+      .update({ role: 'student' })
+      .eq('id', profileId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/admin/configuracion');
+    return { ok: true, message: 'Permisos de administrador revocados.' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error revocando administrador',
+    };
   }
 }

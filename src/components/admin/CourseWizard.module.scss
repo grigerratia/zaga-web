@@ -770,3 +770,558 @@
 .hiddenInput {
   display: none;
 }
+
+/* ==================== ESTADOS Y BADGES ==================== */
+.tileTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border: none;
+  border-radius: 0;
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.statusPublished {
+  background-color: #e7f7ee;
+  color: #15803d;
+}
+
+.statusDraft {
+  background-color: #eff2f9;
+  color: $ink-muted;
+}
+
+.tileExternalLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: $ink-muted;
+  text-decoration: none;
+
+  &:hover {
+    color: $fuchsia;
+  }
+}
+
+/* ==================== BUNNY TABS & BIBLIOTECA ==================== */
+.sourceSwitchRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.sourceSwitchBtn {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 0;
+  background-color: #eff2f9;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $navy;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover:not(:disabled) {
+    background-color: #e2e7f5;
+  }
+
+  &.active {
+    background-color: #060714;
+    color: #ffffff;
+
+    svg {
+      color: $cyan;
+    }
+  }
+}
+
+.libraryBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  background-color: #f2f4fa;
+  border: none;
+  border-radius: 0;
+}
+
+.libraryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $ink-muted;
+}
+
+.libraryRefreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 30px;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 0;
+  background-color: $canvas;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: $navy;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: $navy;
+    color: #ffffff;
+  }
+}
+
+.libraryState {
+  padding: 1rem;
+  font-size: 0.85rem;
+  color: $ink-muted;
+  text-align: center;
+}
+
+.libraryList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.libraryItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: none;
+  border-radius: 0;
+  background-color: $canvas;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: #e8ecf8;
+  }
+
+  &.selected {
+    background-color: #060714;
+    color: #ffffff;
+
+    .libraryItemInfo strong {
+      color: #ffffff;
+    }
+
+    .libraryItemInfo small {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .libraryPickTag {
+      background-color: $fuchsia;
+      color: #ffffff;
+    }
+  }
+}
+
+.libraryItemInfo {
+  min-width: 0;
+
+  strong {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: $navy;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    display: block;
+    font-size: 0.75rem;
+    color: $ink-muted;
+  }
+}
+
+.libraryPickTag {
+  flex-shrink: 0;
+  padding: 0.25rem 0.6rem;
+  background-color: #eff2f9;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: $navy;
+}
+
+/* ==================== BLOQUES PASO 01 Y FORMULARIO PLANO ==================== */
+.stageInnerWide {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.formBlocks {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.formBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e6eaf6;
+
+  &:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+}
+
+.blockHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.blockTitle {
+  margin: 0;
+  font-family: $font-display;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: $navy;
+}
+
+.slugRow {
+  display: flex;
+  align-items: center;
+  background-color: #eff2f9;
+  padding: 0 0.9rem;
+
+  &:focus-within {
+    background-color: #e7ecf8;
+    outline: 2px solid $navy;
+    outline-offset: -2px;
+  }
+}
+
+.slugPrefix {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: $ink-muted;
+  margin-right: 0.2rem;
+  user-select: none;
+}
+
+.statusToggleRow {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.statusToggleBtn {
+  height: 34px;
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 0;
+  background-color: #eff2f9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: $ink-muted;
+  cursor: pointer;
+
+  &.active {
+    background-color: #e7f7ee;
+    color: #15803d;
+  }
+
+  &.activeDraft {
+    background-color: #060714;
+    color: #ffffff;
+  }
+}
+
+.savingsBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.55rem;
+  background-color: rgba($fuchsia, 0.1);
+  color: $fuchsia;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.dangerTextBtn {
+  height: 40px;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $fuchsia;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba($fuchsia, 0.08);
+  }
+}
+
+/* ==================== COLAPSABLES Y CONTROLES DE LISTA ==================== */
+.collapseTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  border: none;
+  border-radius: 0;
+  background-color: #f2f4fa;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: $navy;
+  cursor: pointer;
+  align-self: flex-start;
+
+  &:hover {
+    background-color: #e6eaf6;
+  }
+}
+
+.metaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.metaChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.45rem;
+  background-color: $canvas;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $ink-muted;
+}
+
+.metaChipOk {
+  background-color: #eaf8fc;
+  color: #007d99;
+}
+
+.inlineEditWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==================== CONSTRUCTOR DE PRUEBAS ENRIQUECIDO ==================== */
+.quizSettingsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  background-color: #f2f4fa;
+  border: none;
+  border-radius: 0;
+}
+
+.quizPresetsRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.presetBtn {
+  height: 28px;
+  padding: 0 0.6rem;
+  border: none;
+  border-radius: 0;
+  background-color: $canvas;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: $navy;
+  cursor: pointer;
+
+  &.active {
+    background-color: $fuchsia;
+    color: #ffffff;
+  }
+}
+
+.quizStatNote {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #007d99;
+}
+
+.questionEditorSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 920px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.typePills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+
+  @media (max-width: 720px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.typePill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.7rem 0.8rem;
+  border: none;
+  border-radius: 0;
+  background-color: #f2f4fa;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $navy;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: #e8ecf8;
+  }
+
+  &.active {
+    background-color: #060714;
+    color: #ffffff;
+
+    svg {
+      color: $cyan;
+    }
+  }
+}
+
+.helperMiniBtn {
+  height: 28px;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 0;
+  background-color: rgba($cyan, 0.14);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #007d99;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba($cyan, 0.24);
+  }
+}
+
+.optionLetter {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background-color: #eff2f9;
+  font-family: $font-display;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: $navy;
+}
+
+.previewCard {
+  padding: 1.25rem;
+  background-color: #f2f4fa;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.previewEyebrow {
+  font-family: $font-display;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: $ink-muted;
+}
+
+.previewQuestion {
+  margin: 0;
+  font-family: $font-display;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: $navy;
+}
+
+.previewOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.previewOpt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  background-color: $canvas;
+  font-size: 0.84rem;
+  color: $navy;
+
+  &.isCorrect {
+    background-color: #e7f7ee;
+    color: #15803d;
+    font-weight: 600;
+  }
+}
+
+.previewExplanation {
+  padding: 0.7rem 0.85rem;
+  background-color: #eaf8fc;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: $navy;
+}

@@ -22,6 +22,7 @@ export default async function AdminLayout({
 
   return (
     <AdminShellClient
+      userId={user.id}
       displayName={displayName}
       displayEmail={displayEmail}
       initials={getInitials(displayName, displayEmail)}

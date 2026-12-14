@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen,
+  Compass,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -15,22 +16,25 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { AdminOnboardingTour } from './AdminOnboardingTour';
 import styles from './AdminShell.module.scss';
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Resumen', icon: LayoutDashboard, exact: true },
-  { href: '/admin/cursos', label: 'Cursos y Clases', icon: BookOpen },
-  { href: '/admin/alumnos', label: 'Alumnos y Pagos', icon: Users },
-  { href: '/admin/mensajes', label: 'Mensajes', icon: Mail },
-  { href: '/admin/configuracion', label: 'Configuración', icon: Settings },
+  { href: '/admin', label: 'Resumen', icon: LayoutDashboard, tourId: 'overview', exact: true },
+  { href: '/admin/cursos', label: 'Cursos y Clases', icon: BookOpen, tourId: 'courses' },
+  { href: '/admin/alumnos', label: 'Alumnos y Pagos', icon: Users, tourId: 'students' },
+  { href: '/admin/mensajes', label: 'Mensajes', icon: Mail, tourId: 'messages' },
+  { href: '/admin/configuracion', label: 'Configuración', icon: Settings, tourId: 'settings' },
 ] as const;
 
 export function AdminShellClient({
+  userId,
   displayName,
   displayEmail,
   initials,
   children,
 }: {
+  userId: string;
   displayName: string;
   displayEmail: string;
   initials: string;
@@ -38,6 +42,7 @@ export function AdminShellClient({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -153,6 +158,7 @@ export function AdminShellClient({
               <Link
                 key={item.href}
                 href={item.href}
+                data-tour={item.tourId}
                 aria-current={isActive ? 'page' : undefined}
                 className={`${styles.navItem} ${
                   isActive ? styles.active : ''
@@ -167,6 +173,18 @@ export function AdminShellClient({
         </nav>
 
         <div className={styles.sidebarFooter}>
+          <button
+            type="button"
+            className={styles.tourBtn}
+            onClick={() => {
+              setMobileOpen(false);
+              setTourOpen(true);
+            }}
+          >
+            <Compass size={14} strokeWidth={2} />
+            Guía rápida
+          </button>
+
           <form action="/auth/signout" method="post">
             <button type="submit" className={styles.signoutBtn}>
               <LogOut size={14} strokeWidth={2} />
@@ -179,6 +197,12 @@ export function AdminShellClient({
       <main className={styles.mainWorkspace}>
         <div className={styles.workspaceInner}>{children}</div>
       </main>
+
+      <AdminOnboardingTour
+        userId={userId}
+        isOpenExternal={tourOpen}
+        onCloseExternal={() => setTourOpen(false)}
+      />
     </div>
   );
 }
